@@ -15,5 +15,10 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Serie 10.0.x, compatible con .NET 10 (la 11.x requiere .NET 11). Versiones exactas para builds reproducibles -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL.NetTopologySuite" Version="10.0.4" />
+  </ItemGroup>
 
 </Project>
