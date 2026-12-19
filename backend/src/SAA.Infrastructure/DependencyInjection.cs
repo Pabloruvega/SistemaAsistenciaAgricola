@@ -19,7 +19,8 @@ public static class DependencyInjection
         // "dotnet user-secrets"; en producción, con la variable de entorno ConnectionStrings__Default.
         var connectionString = config.GetConnectionString("Default")
             ?? throw new InvalidOperationException(
-                "Falta la cadena de conexión 'Default'. Ver README: paso de user-secrets.");
+                "Falta la cadena de conexión 'Default'. En desarrollo: dotnet user-secrets (ver README). " +
+                "En producción: variable de entorno ConnectionStrings__Default en el servicio.");
 
         services.AddDbContext<SaaDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite()));
