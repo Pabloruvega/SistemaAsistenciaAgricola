@@ -1,0 +1,41 @@
+# Entorno local del SAA.
+#   docker compose up -d                      -> solo la base (PostgreSQL + PostGIS)
+#   docker compose --profile completo up -d   -> base + API en contenedor
+# Las credenciales se leen del archivo .env (copiar .env.example como .env).
+services:
+  db:
+    image: postgis/postgis:17-3.5   # confirmar el tag vigente en hub.docker.com/r/postgis/postgis
+    container_name: saa-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5432:5432"
+    volumes:
+      - saa-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    profiles: ["completo"]
+    build:
+      context: ./backend
+      dockerfile: src/SAA.Api/Dockerfile
+    container_name: saa-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
+      Cors__Origenes__0: "http://localhost:5173"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  saa-pgdata:

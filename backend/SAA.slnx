@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SAA.Api/SAA.Api.csproj" />
+    <Project Path="src/SAA.Application/SAA.Application.csproj" />
+    <Project Path="src/SAA.Domain/SAA.Domain.csproj" />
+    <Project Path="src/SAA.Infrastructure/SAA.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SAA.Domain.Tests/SAA.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

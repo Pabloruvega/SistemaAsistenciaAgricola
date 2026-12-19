@@ -1,0 +1,19 @@
+@api = http://localhost:5071
+
+### Fase 0: salud de la API y de la base
+GET {{api}}/api/health
+
+### Simulador de bordos (usa el "Cultivo de ejemplo" del dato semilla)
+POST {{api}}/api/simulador
+Content-Type: application/json
+
+{
+  "tipoCultivoId": 1,
+  "superficieHa": 10,
+  "modalidad": "Trasplante",
+  "riego": "Goteo",
+  "distanciaEntreSurcosCm": 150,
+  "distanciaEntrePlantasCm": 30,
+  "hilerasPorBordo": 1,
+  "lineasCintaPorBordo": 1
+}
