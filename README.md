@@ -62,7 +62,7 @@ cd backend
 
 # Cadena de conexión como secreto local (RNF25: no va en el código ni en Git).
 # Usá la misma contraseña que pusiste en .env
-dotnet user-secrets --project src/SAA.Api set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=saa;Username=saa;Password=TU_CONTRASEÑA"
+dotnet user-secrets --project src/SAA.Api set "ConnectionStrings:Default" "Host=localhost;Port=55432;Database=saa;Username=saa;Password=TU_CONTRASEÑA"
 ```
 
 #### Primera migración
