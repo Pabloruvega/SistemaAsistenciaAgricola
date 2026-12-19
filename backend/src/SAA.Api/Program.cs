@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using SAA.Api.Extensions;
 using SAA.Application;
 using SAA.Infrastructure;
 
@@ -23,6 +24,9 @@ builder.Services.AddCors(o => o.AddPolicy("Frontend", p =>
 // Fase 1: aquí se agregan AddAuthentication().AddJwtBearer(...) y AddAuthorization()
 
 var app = builder.Build();
+
+// Primer Super Administrador desde variables de entorno (solo si todavía no existe)
+await app.InicializarSuperAdministradorAsync();
 
 // ────── FASE 2: Pipeline de middlewares (el orden importa) ──────
 

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SAA.Application.Features.Insumos.Queries.SimularInsumos;
+using SAA.Application.Features.Usuarios.Commands.InicializarSuperAdministrador;
 
 namespace SAA.Application;
 
@@ -12,6 +13,7 @@ public static class ApplicationServiceRegistration
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<SimularInsumosHandler>();
+        services.AddScoped<InicializarSuperAdministradorHandler>();
         return services;
     }
 }

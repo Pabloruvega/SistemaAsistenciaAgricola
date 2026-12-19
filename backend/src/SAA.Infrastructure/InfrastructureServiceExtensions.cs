@@ -1,15 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SAA.Application.Contracts.Infrastructure;
 using SAA.Domain.Interfaces;
 using SAA.Infrastructure.Middleware;
 using SAA.Infrastructure.Persistence;
 using SAA.Infrastructure.Repositories;
+using SAA.Infrastructure.Services;
 
 namespace SAA.Infrastructure;
 
 /// <summary>
-/// Conecta los puertos del dominio con sus adaptadores concretos (Unidad 4, punto 6).
+/// Conecta los puertos con sus adaptadores concretos (Unidad 4, punto 6).
 /// Program.cs solo llama a AddInfrastructure(): no conoce las clases de esta capa.
 /// </summary>
 public static class InfrastructureServiceExtensions
@@ -32,8 +34,25 @@ public static class InfrastructureServiceExtensions
 
         // 3. Repositorios (Scoped)
         services.AddScoped<ITipoCultivoRepositorio, TipoCultivoRepositorio>();
+        services.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
+        services.AddScoped<IRolRepositorio, RolRepositorio>();
+        services.AddScoped<ITokenUsuarioRepositorio, TokenUsuarioRepositorio>();
 
-        // 4. Manejo global de errores → ProblemDetails (RFC 7807)
+        // 4. Servicios externos (contratos de Application/Contracts/Infrastructure)
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.Seccion))
+            .Validate(o => o.Key.Length >= JwtOptions.LongitudMinimaClave,
+                $"Falta Jwt:Key o tiene menos de {JwtOptions.LongitudMinimaClave} caracteres. " +
+                "En desarrollo: dotnet user-secrets (ver README). En producción: variable de entorno Jwt__Key.")
+            .Validate(o => o.ExpiracionHoras > 0, "Jwt:ExpiracionHoras debe ser mayor que cero.")
+            .ValidateOnStart(); // si falta la clave, la API no arranca (mejor que fallar en el primer login)
+
+        services.AddSingleton<IReloj, RelojSistema>();
+        services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddSingleton<IGeneradorTokenSeguro, GeneradorTokenSeguro>();
+        services.AddScoped<ITokenService, JwtTokenService>();
+
+        // 5. Manejo global de errores → ProblemDetails (RFC 7807)
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();
 

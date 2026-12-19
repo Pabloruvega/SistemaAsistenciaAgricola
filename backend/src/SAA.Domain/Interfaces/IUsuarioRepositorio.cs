@@ -12,5 +12,8 @@ public interface IUsuarioRepositorio
     Task<Usuario?> ObtenerPorEmailAsync(Email email, CancellationToken ct = default);
 
     Task<bool> ExisteEmailAsync(Email email, CancellationToken ct = default);
+
+    /// <summary>Indica si existe al menos un usuario con ese rol (por ejemplo, un Super Administrador).</summary>
+    Task<bool> ExisteConRolAsync(string nombreRol, CancellationToken ct = default);
     Task AgregarAsync(Usuario usuario, CancellationToken ct = default);
 }

@@ -46,6 +46,15 @@ public class TokenUsuario : BaseEntity
     public bool FueUsado => UsadoEn is not null;
     public bool EsValido(DateTimeOffset ahora) => !FueUsado && !EstaExpirado(ahora);
 
+    /// <summary>
+    /// Anula un enlace pendiente sin usarlo (por ejemplo, cuando el usuario pide uno nuevo).
+    /// A diferencia de MarcarUsado, no falla si ya estaba usado o vencido.
+    /// </summary>
+    public void Invalidar(DateTimeOffset ahora)
+    {
+        if (!FueUsado) UsadoEn = ahora;
+    }
+
     /// <summary>RNF12: el enlace se invalida tras su primer uso.</summary>
     public void MarcarUsado(DateTimeOffset ahora)
     {

@@ -35,6 +35,18 @@ public class TokenUsuarioTests
     }
 
     [Fact]
+    public void Invalidar_anula_un_token_pendiente_sin_fallar_si_ya_estaba_usado()
+    {
+        var t = TokenUsuario.Crear(1, TipoTokenUsuario.ActivacionCuenta, "hash", Ahora);
+
+        t.Invalidar(Ahora.AddMinutes(1));
+        t.Invalidar(Ahora.AddMinutes(2)); // segunda vez: no cambia nada ni lanza excepción
+
+        Assert.False(t.EsValido(Ahora.AddMinutes(3)));
+        Assert.Equal(Ahora.AddMinutes(1), t.UsadoEn);
+    }
+
+    [Fact]
     public void Token_expirado_no_se_puede_usar()
     {
         var t = TokenUsuario.Crear(1, TipoTokenUsuario.RecuperacionContrasena, "hash", Ahora);
