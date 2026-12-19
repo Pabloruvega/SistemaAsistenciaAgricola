@@ -12,7 +12,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "${DB_PORT:-55432}:5432"   # puerto en Windows : puerto dentro del contenedor
+      - "127.0.0.1:${DB_PORT:-55432}:5432"   # solo accesible desde esta PC : puerto dentro del contenedor
     volumes:
       - saa-pgdata:/var/lib/postgresql/data
     healthcheck:
