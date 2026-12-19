@@ -22,7 +22,7 @@ namespace SAA.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("SAA.Domain.Cultivos.TipoCultivo", b =>
+            modelBuilder.Entity("SAA.Domain.Entities.TipoCultivo", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()

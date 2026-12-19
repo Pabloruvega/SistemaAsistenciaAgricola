@@ -5,30 +5,49 @@ Backend en **ASP.NET Core (.NET 10)** con Clean Architecture, base **PostgreSQL 
 
 ## Estructura
 
+La organización de carpetas sigue las unidades de la cátedra (Backend 2026): Dominio y Aplicación (Unidad 3), Infraestructura (Unidad 4), Seguridad (Unidad 6) y Manejo de errores (Unidad 5).
+
 ```
 SAA/
 ├── backend/
-│   ├── SAA.slnx                     Solución (formato nuevo de .NET 10)
-│   ├── agregar-paquetes.ps1         Instala los paquetes NuGet (una sola vez)
+│   ├── SAA.slnx                         Solución (formato nuevo de .NET 10)
 │   ├── src/
-│   │   ├── SAA.Domain/              Núcleo: entidades, reglas, puertos. No depende de nada.
-│   │   │   ├── Common/              Entity, DomainException
-│   │   │   └── Cultivos/            TipoCultivo, MarcoPlantacion, CalculadoraInsumos, ITipoCultivoRepository
-│   │   ├── SAA.Application/         Casos de uso. Depende solo del dominio.
-│   │   │   └── Insumos/             SimularInsumosHandler
-│   │   ├── SAA.Infrastructure/      EF Core, PostGIS, repositorios (adaptadores).
-│   │   │   ├── Persistence/         SaaDbContext + configuraciones de tablas
-│   │   │   └── Repositories/        TipoCultivoRepository
-│   │   └── SAA.Api/                 Presentación: controllers, Program.cs, Dockerfile
+│   │   ├── SAA.Domain/                  Núcleo del negocio. No depende de nada (C# puro).
+│   │   │   ├── Entities/                BaseEntity, TipoCultivo, Usuario, Rol, TokenUsuario
+│   │   │   ├── ValueObjects/            ValueObject (base), Email, MarcoPlantacion
+│   │   │   ├── Interfaces/              Puertos: I...Repositorio, IUnitOfWork
+│   │   │   ├── Exceptions/              DomainException (abstracta), DomainRuleException, NotFoundException
+│   │   │   ├── Enums/                   TipoRiego, ModalidadSiembra, TipoTokenUsuario, ResultadoInicioSesion
+│   │   │   ├── Services/                Servicios de dominio: CalculadoraInsumos
+│   │   │   ├── Policies/                Reglas parametrizadas: PoliticaAcceso, PoliticaContrasena
+│   │   │   └── Constants/               NombresRol
+│   │   ├── SAA.Application/             Casos de uso. Depende solo del Dominio.
+│   │   │   ├── Features/
+│   │   │   │   └── Insumos/Queries/SimularInsumos/   Query, Handler, Response
+│   │   │   └── ApplicationServiceRegistration.cs   AddApplication()
+│   │   ├── SAA.Infrastructure/          Implementa los puertos (EF Core + PostGIS).
+│   │   │   ├── Persistence/             SaaDbContext, Configurations/, Migrations/
+│   │   │   ├── Repositories/            TipoCultivoRepositorio
+│   │   │   ├── Middleware/              GlobalExceptionHandler (ProblemDetails RFC 7807)
+│   │   │   └── InfrastructureServiceExtensions.cs  AddInfrastructure()
+│   │   └── SAA.Api/                     Presentación: Controllers/, Program.cs, Dockerfile
 │   └── tests/
-│       └── SAA.Domain.Tests/        Tests de la calculadora de insumos (xUnit)
-├── frontend/                        React + Vite + TypeScript + Tailwind + axios
-├── docker-compose.yml               PostgreSQL + PostGIS local
-└── .env.example                     Copiar como .env
+│       └── SAA.Domain.Tests/            Misma estructura que el Dominio: Entities/, ValueObjects/, Services/, Policies/
+├── frontend/                            React + Vite + TypeScript + Tailwind + shadcn/ui + axios
+├── docker-compose.yml                   PostgreSQL + PostGIS local
+└── .env.example                         Copiar como .env
 ```
 
 Regla de dependencias (la verifica el compilador):
 `Api → Application → Domain` y `Infrastructure → Application, Domain`. El dominio no referencia a nadie.
+
+### Errores de la API
+
+| Excepción | HTTP | Cuándo |
+| --- | --- | --- |
+| `NotFoundException` | 404 | El recurso pedido no existe |
+| `DomainRuleException` | 422 | Se viola una regla de negocio |
+| Cualquier otra | 500 | Error inesperado (el detalle queda solo en el log) |
 
 ## Requisitos en Windows
 

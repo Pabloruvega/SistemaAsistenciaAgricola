@@ -1,12 +1,14 @@
-using SAA.Domain.Common;
-using SAA.Domain.Cultivos;
+using SAA.Domain.Enums;
+using SAA.Domain.Exceptions;
+using SAA.Domain.Services;
+using SAA.Domain.ValueObjects;
 
-namespace SAA.Domain.Tests;
+namespace SAA.Domain.Tests.Services;
 
 public class CalculadoraInsumosTests
 {
     // Valores ilustrativos de la hoja de ruta: D = 150 cm, d = 30 cm, 1 hilera, 1 línea de cinta, 10 ha.
-    private static readonly MarcoPlantacion MarcoEjemplo = new(150, 30, 1, 1);
+    private static readonly MarcoPlantacion MarcoEjemplo = MarcoPlantacion.Crear(150, 30, 1, 1);
 
     [Fact]
     public void Goteo_calcula_bordo_plantas_y_cinta()
@@ -42,33 +44,24 @@ public class CalculadoraInsumosTests
     [Fact]
     public void Dos_hileras_y_dos_lineas_de_cinta_duplican_plantas_y_cinta()
     {
-        var r = CalculadoraInsumos.Calcular(1, new MarcoPlantacion(100, 25, 2, 2), TipoRiego.Goteo, ModalidadSiembra.Trasplante, null, null);
+        var r = CalculadoraInsumos.Calcular(1, MarcoPlantacion.Crear(100, 25, 2, 2), TipoRiego.Goteo, ModalidadSiembra.Trasplante, null, null);
 
         Assert.Equal(80000m, r.PlantasPorHa);
         Assert.Equal(20000m, r.MetrosCintaTotal);
     }
 
     [Fact]
-    public void El_ancho_de_bordo_es_la_distancia_entre_surcos()
+    public void Superficie_cero_lanza_DomainRuleException()
     {
-        Assert.Equal(150m, MarcoEjemplo.AnchoBordoCm);
-    }
-
-    [Theory]
-    [InlineData(0, 30, 1, 1)]
-    [InlineData(150, 0, 1, 1)]
-    [InlineData(150, 30, 0, 1)]
-    [InlineData(150, 30, 1, 3)]
-    public void Marco_invalido_lanza_DomainException(decimal surcos, decimal plantas, int hileras, int cintas)
-    {
-        Assert.Throws<DomainException>(() => new MarcoPlantacion(surcos, plantas, hileras, cintas));
+        Assert.Throws<DomainRuleException>(() =>
+            CalculadoraInsumos.Calcular(0, MarcoEjemplo, TipoRiego.Goteo, ModalidadSiembra.Trasplante, null, null));
     }
 
     [Fact]
-    public void Goteo_sin_lineas_de_cinta_lanza_DomainException()
+    public void Goteo_sin_lineas_de_cinta_lanza_DomainRuleException()
     {
-        var sinCinta = new MarcoPlantacion(150, 30, 1, 0);
-        Assert.Throws<DomainException>(() =>
+        var sinCinta = MarcoPlantacion.Crear(150, 30, 1, 0);
+        Assert.Throws<DomainRuleException>(() =>
             CalculadoraInsumos.Calcular(10, sinCinta, TipoRiego.Goteo, ModalidadSiembra.Trasplante, null, null));
     }
 }

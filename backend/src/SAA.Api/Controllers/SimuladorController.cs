@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
-using SAA.Application.Insumos;
+using SAA.Application.Features.Insumos.Queries.SimularInsumos;
 
 namespace SAA.Api.Controllers;
 
 /// <summary>
-/// Adelanto de la fase 3 (RF11): recibe un escenario y devuelve los insumos sin guardar nada.
-/// El controlador no calcula: solo traduce HTTP al caso de uso.
+/// Simulador de bordos (RF11): recibe un escenario y devuelve los insumos sin guardar nada.
+/// El controller no calcula ni valida reglas: solo traduce HTTP al caso de uso.
+/// Los errores los resuelve el GlobalExceptionHandler (sin try/catch aquí).
 /// En la fase 1 se le agrega [Authorize(Roles = "Productor,IngenieroAgronomo")].
 /// </summary>
 [ApiController]
@@ -13,6 +14,9 @@ namespace SAA.Api.Controllers;
 public class SimuladorController(SimularInsumosHandler handler) : ControllerBase
 {
     [HttpPost]
-    public async Task<ActionResult<SimularInsumosResponse>> Simular(SimularInsumosRequest request, CancellationToken ct)
-        => Ok(await handler.EjecutarAsync(request, ct));
+    [ProducesResponseType<SimularInsumosResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<SimularInsumosResponse>> Simular([FromBody] SimularInsumosQuery query, CancellationToken ct)
+        => Ok(await handler.Handle(query, ct));
 }

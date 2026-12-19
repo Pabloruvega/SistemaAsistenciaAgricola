@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SAA.Domain.Cultivos;
+using SAA.Domain.Entities;
+using SAA.Domain.Enums;
 
 namespace SAA.Infrastructure.Persistence.Configurations;
 

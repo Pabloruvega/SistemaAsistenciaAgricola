@@ -1,20 +1,14 @@
-using SAA.Domain.Common;
+using SAA.Domain.Enums;
+using SAA.Domain.Exceptions;
+using SAA.Domain.ValueObjects;
 
-namespace SAA.Domain.Cultivos;
-
-/// <summary>Resultado del cálculo de insumos (RF10). Los valores se devuelven redondeados para mostrar.</summary>
-public sealed record ResultadoInsumos(
-    decimal MetrosBordoPorHa,
-    decimal PlantasPorHa,
-    decimal PlantasTotales,
-    decimal? KgSemillaTotal,
-    decimal? MetrosCintaTotal,
-    decimal? MetrosSurcoTotal);
+namespace SAA.Domain.Services;
 
 /// <summary>
-/// Servicio de dominio puro (sin base de datos ni dependencias externas): calcula los insumos
-/// a partir de la superficie y el marco de plantación. Lo usan el cálculo guardado del lote (RF10)
-/// y el simulador de bordos (RF11).
+/// Servicio de dominio: calcula los insumos combinando la superficie del lote, el marco de
+/// plantación y los datos del cultivo. Es una regla que no pertenece a una sola entidad,
+/// por eso vive en Services/ (Unidad 3). No accede a base de datos ni a nada externo.
+/// Lo usan el cálculo guardado del lote (RF10) y el simulador de bordos (RF11).
 ///
 /// Fórmulas (D y d en metros, S en hectáreas):
 ///   L_ha    = 10 000 / D                 metros de bordo por hectárea
@@ -39,9 +33,9 @@ public static class CalculadoraInsumos
         decimal? poderGerminativoPct)
     {
         if (superficieHa <= 0)
-            throw new DomainException("La superficie debe ser mayor que cero.");
+            throw new DomainRuleException("La superficie debe ser mayor que cero.");
         if (riego == TipoRiego.Goteo && marco.LineasCintaPorBordo == 0)
-            throw new DomainException("Con riego por goteo hay que indicar al menos una línea de cinta por bordo.");
+            throw new DomainRuleException("Con riego por goteo hay que indicar al menos una línea de cinta por bordo.");
 
         decimal distanciaSurcosM = marco.DistanciaEntreSurcosCm / 100m;
         decimal distanciaPlantasM = marco.DistanciaEntrePlantasCm / 100m;
