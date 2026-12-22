@@ -1,4 +1,5 @@
 using MediatR;
+using SAA.Application.Common.Auditoria;
 using SAA.Application.Common.Exceptions;
 using SAA.Application.Contracts.Infrastructure;
 using SAA.Application.Features.Usuarios.Common;
@@ -11,7 +12,8 @@ using SAA.Domain.ValueObjects;
 namespace SAA.Application.Features.Usuarios.Commands.RegistrarUsuario;
 
 /// <summary>
-/// RF01 / HU-01. Crea el usuario y su enlace de activación en UNA transacción, y después envía el correo.
+/// RF01 / HU-01. Crea el usuario, su enlace de activación y el registro de auditoría en UNA transacción,
+/// y después envía el correo.
 /// </summary>
 public sealed class RegistrarUsuarioHandler(
     IUsuarioRepositorio usuarios,
@@ -20,6 +22,7 @@ public sealed class RegistrarUsuarioHandler(
     IPasswordHasher hasher,
     IGeneradorTokenSeguro generadorToken,
     IEmailService email,
+    IRegistroAuditoriaRepositorio auditoria,
     IReloj reloj,
     IUnitOfWork unitOfWork)
     : IRequestHandler<RegistrarUsuarioCommand, UsuarioDto>
@@ -45,9 +48,15 @@ public sealed class RegistrarUsuarioHandler(
 
         await usuarios.AgregarAsync(usuario, ct);
         await tokensUsuario.AgregarAsync(tokenActivacion, ct);
-        await unitOfWork.SaveChangesAsync(ct); // usuario + token, o ninguno
 
-        // 4. Efecto secundario después de guardar: si el correo falla, el usuario ya existe
+        // 4. Bitácora (RNF13): quién registró a quién. El Id del usuario nuevo se completa al guardar.
+        await auditoria.AgregarAsync(RegistroAuditoria.CrearSobreEntidadNueva(
+            AccionAuditoria.UsuarioRegistrado, command.EjecutadoPorId, usuario, ahora,
+            DetallesAuditoria.Json(new { correo = correo.Value, rol = rol.Nombre })), ct);
+
+        await unitOfWork.SaveChangesAsync(ct); // usuario + token + auditoría, o ninguno
+
+        // 5. Efecto secundario después de guardar: si el correo falla, el usuario ya existe
         await email.EnviarActivacionCuentaAsync(usuario.Email, usuario.NombreCompleto, tokenSeguro.Token, ct);
 
         return UsuarioDto.Desde(usuario, rol.Nombre);

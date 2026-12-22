@@ -16,6 +16,7 @@ public sealed class BaseEnMemoria : IUnitOfWork
     public List<Usuario> Usuarios { get; } = [];
     public List<TokenUsuario> Tokens { get; } = [];
     public List<Rol> Roles { get; } = [];
+    public List<RegistroAuditoria> Auditoria { get; } = [];
     public int Guardados { get; private set; }
     private int _siguienteId = 1;
 
@@ -35,6 +36,9 @@ public sealed class BaseEnMemoria : IUnitOfWork
             typeof(Usuario).GetProperty(nameof(Usuario.Rol))!.SetValue(u, Roles.First(r => r.Id == u.RolId));
         foreach (var t in Tokens.Where(t => t.UsuarioId == 0 && t.Usuario is not null))
             typeof(TokenUsuario).GetProperty(nameof(TokenUsuario.UsuarioId))!.SetValue(t, t.Usuario!.Id);
+        // Igual que SaaDbContext: los registros sobre entidades nuevas reciben el Id real
+        foreach (var r in Auditoria.Where(r => r.EntidadPendiente is not null))
+            r.ResolverEntidadPendiente();
         Guardados++;
         return Task.FromResult(1);
     }
@@ -66,10 +70,37 @@ public sealed class UsuarioRepositorioFake(BaseEnMemoria db) : IUsuarioRepositor
         Task.FromResult(db.Usuarios.Any(u => u.Email == email));
     public Task<bool> ExisteConRolAsync(string nombreRol, CancellationToken ct = default) =>
         Task.FromResult(db.Usuarios.Any(u => db.Roles.First(r => r.Id == u.RolId).Nombre == nombreRol));
+    public Task<IReadOnlyList<Usuario>> ListarAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Usuario>>(db.Usuarios.OrderBy(u => u.NombreCompleto).ToList());
     public Task AgregarAsync(Usuario usuario, CancellationToken ct = default)
     {
         db.Usuarios.Add(usuario);
         return Task.CompletedTask;
+    }
+}
+
+public sealed class RegistroAuditoriaRepositorioFake(BaseEnMemoria db) : IRegistroAuditoriaRepositorio
+{
+    public Task AgregarAsync(RegistroAuditoria registro, CancellationToken ct = default)
+    {
+        db.Auditoria.Add(registro);
+        return Task.CompletedTask;
+    }
+
+    public Task<(IReadOnlyList<RegistroAuditoria> Registros, int Total)> ListarAsync(
+        FiltroAuditoria filtro, int pagina, int tamanoPagina, CancellationToken ct = default)
+    {
+        var consulta = db.Auditoria.AsEnumerable();
+        if (filtro.Accion is { } accion) consulta = consulta.Where(r => r.Accion == accion);
+        if (filtro.UsuarioId is { } id) consulta = consulta.Where(r => r.UsuarioId == id);
+        if (filtro.SoloSeguridad) consulta = consulta.Where(r => r.EsEventoDeSeguridad());
+        var lista = consulta.OrderByDescending(r => r.Momento).ToList();
+        // Simula el Include(r => r.Usuario) del repositorio real
+        foreach (var r in lista.Where(r => r.UsuarioId is not null))
+            typeof(RegistroAuditoria).GetProperty(nameof(RegistroAuditoria.Usuario))!
+                .SetValue(r, db.Usuarios.FirstOrDefault(u => u.Id == r.UsuarioId));
+        IReadOnlyList<RegistroAuditoria> pag = lista.Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina).ToList();
+        return Task.FromResult((pag, lista.Count));
     }
 }
 

@@ -17,16 +17,16 @@ public class RegistroYActivacionTests
 
     private RegistrarUsuarioHandler Registrar() => new(
         new UsuarioRepositorioFake(_db), new RolRepositorioFake(_db), new TokenUsuarioRepositorioFake(_db),
-        _hasher, _generador, _email, _reloj, _db);
+        _hasher, _generador, _email, new RegistroAuditoriaRepositorioFake(_db), _reloj, _db);
 
     private ActivarCuentaHandler Activar() => new(
-        new TokenUsuarioRepositorioFake(_db), new UsuarioRepositorioFake(_db), _generador, _reloj, _db);
+        new TokenUsuarioRepositorioFake(_db), new UsuarioRepositorioFake(_db), _generador, new RegistroAuditoriaRepositorioFake(_db), _reloj, _db);
 
     private IniciarSesionHandler Login() =>
-        new(new UsuarioRepositorioFake(_db), _hasher, new TokenServiceFake(), _reloj, _db);
+        new(new UsuarioRepositorioFake(_db), _hasher, new TokenServiceFake(), new RegistroAuditoriaRepositorioFake(_db), _reloj, _db);
 
     private static RegistrarUsuarioCommand Comando(string email = "nuevo@ejemplo.com") =>
-        new("Productor Nuevo", email, "Campo2026", "Productor");
+        new(EjecutadoPorId: 99, "Productor Nuevo", email, "Campo2026", "Productor");
 
     [Fact]
     public async Task Registrar_crea_usuario_sin_activar_con_hash_y_envia_enlace()

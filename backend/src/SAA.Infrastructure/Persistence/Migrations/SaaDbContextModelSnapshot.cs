@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using SAA.Domain.Enums;
 using SAA.Infrastructure.Persistence;
 
 #nullable disable
@@ -20,8 +21,57 @@ namespace SAA.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "audit_action", new[] { "contrasena_cambiada", "contrasena_restablecida", "cuenta_activada", "cuenta_bloqueada", "email_cambiado", "inicio_sesion_exitoso", "inicio_sesion_fallido", "perfil_actualizado", "recuperacion_solicitada", "super_administrador_inicial_creado", "usuario_registrado" });
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("SAA.Domain.Entities.RegistroAuditoria", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id_audit_record");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<AccionAuditoria>("Accion")
+                        .HasColumnType("audit_action")
+                        .HasColumnName("action");
+
+                    b.Property<string>("Detalles")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("details");
+
+                    b.Property<int?>("EntidadId")
+                        .HasColumnType("integer")
+                        .HasColumnName("entity_id");
+
+                    b.Property<DateTimeOffset>("Momento")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("timestamp");
+
+                    b.Property<string>("TipoEntidad")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("entity_type");
+
+                    b.Property<int?>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Accion");
+
+                    b.HasIndex("Momento")
+                        .IsDescending();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("registro_auditoria", (string)null);
+                });
 
             modelBuilder.Entity("SAA.Domain.Entities.Rol", b =>
                 {
@@ -273,13 +323,25 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SAA.Domain.Entities.RegistroAuditoria", b =>
+                {
+                    b.HasOne("SAA.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("SAA.Domain.Entities.TokenUsuario", b =>
                 {
-                    b.HasOne("SAA.Domain.Entities.Usuario", null)
+                    b.HasOne("SAA.Domain.Entities.Usuario", "Usuario")
                         .WithMany()
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("SAA.Domain.Entities.Usuario", b =>

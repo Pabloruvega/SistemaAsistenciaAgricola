@@ -9,8 +9,10 @@ import { OlvideContrasenaPage } from '@/pages/OlvideContrasenaPage'
 import { NoEncontradaPage, SinPermisoPage } from '@/pages/PaginasDeError'
 import { PerfilPage } from '@/pages/PerfilPage'
 import { RegistrarUsuarioPage } from '@/pages/RegistrarUsuarioPage'
+import { UsuariosPage } from '@/pages/UsuariosPage'
+import { AuditoriaPage } from '@/pages/AuditoriaPage'
 import { RestablecerContrasenaPage } from '@/pages/RestablecerContrasenaPage'
-import { ROLES_ADMINISTRACION } from '@/types/usuario'
+import { ROLES, ROLES_ADMINISTRACION } from '@/types/usuario'
 
 /**
  * Mapa de pantallas. Las rutas /activar-cuenta y /restablecer-contrasena deben coincidir con los
@@ -43,7 +45,14 @@ export const router = createBrowserRouter([
           { path: '/perfil', element: <PerfilPage /> },
           {
             element: <RutaProtegida roles={ROLES_ADMINISTRACION} />,
-            children: [{ path: '/usuarios/nuevo', element: <RegistrarUsuarioPage /> }],
+            children: [
+              { path: '/usuarios', element: <UsuariosPage /> },
+              { path: '/usuarios/nuevo', element: <RegistrarUsuarioPage /> },
+            ],
+          },
+          {
+            element: <RutaProtegida roles={[ROLES.SuperAdministrador]} />,
+            children: [{ path: '/auditoria', element: <AuditoriaPage /> }],
           },
           { path: '/sin-permiso', element: <SinPermisoPage /> },
           { path: '*', element: <NoEncontradaPage /> },

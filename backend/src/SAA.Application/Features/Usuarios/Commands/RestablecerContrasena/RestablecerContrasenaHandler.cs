@@ -17,6 +17,7 @@ public sealed class RestablecerContrasenaHandler(
     IUsuarioRepositorio usuarios,
     IPasswordHasher hasher,
     IGeneradorTokenSeguro generadorToken,
+    IRegistroAuditoriaRepositorio auditoria,
     IReloj reloj,
     IUnitOfWork unitOfWork)
     : IRequestHandler<RestablecerContrasenaCommand>
@@ -35,6 +36,8 @@ public sealed class RestablecerContrasenaHandler(
             ?? throw new NotFoundException(nameof(Usuario), token.UsuarioId);
 
         usuario.CambiarContrasena(hasher.Hash(command.NuevaContrasena));
+        await auditoria.AgregarAsync(RegistroAuditoria.Crear(
+            AccionAuditoria.ContrasenaRestablecida, usuario.Id, nameof(Usuario), usuario.Id, ahora), ct);
         await unitOfWork.SaveChangesAsync(ct);
     }
 }

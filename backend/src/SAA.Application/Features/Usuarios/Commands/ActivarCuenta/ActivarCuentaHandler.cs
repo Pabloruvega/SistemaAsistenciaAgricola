@@ -15,6 +15,7 @@ public sealed class ActivarCuentaHandler(
     ITokenUsuarioRepositorio tokensUsuario,
     IUsuarioRepositorio usuarios,
     IGeneradorTokenSeguro generadorToken,
+    IRegistroAuditoriaRepositorio auditoria,
     IReloj reloj,
     IUnitOfWork unitOfWork)
     : IRequestHandler<ActivarCuentaCommand>
@@ -33,6 +34,8 @@ public sealed class ActivarCuentaHandler(
             ?? throw new NotFoundException(nameof(Usuario), token.UsuarioId);
 
         usuario.ConfirmarEmail();
+        await auditoria.AgregarAsync(RegistroAuditoria.Crear(
+            AccionAuditoria.CuentaActivada, usuario.Id, nameof(Usuario), usuario.Id, ahora), ct);
         await unitOfWork.SaveChangesAsync(ct);
     }
 }

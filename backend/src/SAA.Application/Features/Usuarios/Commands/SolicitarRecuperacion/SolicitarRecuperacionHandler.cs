@@ -17,6 +17,7 @@ public sealed class SolicitarRecuperacionHandler(
     ITokenUsuarioRepositorio tokensUsuario,
     IGeneradorTokenSeguro generadorToken,
     IEmailService email,
+    IRegistroAuditoriaRepositorio auditoria,
     IReloj reloj,
     IUnitOfWork unitOfWork)
     : IRequestHandler<SolicitarRecuperacionCommand>
@@ -34,6 +35,8 @@ public sealed class SolicitarRecuperacionHandler(
         var tokenSeguro = generadorToken.Generar();
         await tokensUsuario.AgregarAsync(
             TokenUsuario.Crear(usuario.Id, TipoTokenUsuario.RecuperacionContrasena, tokenSeguro.Hash, ahora), ct);
+        await auditoria.AgregarAsync(RegistroAuditoria.Crear(
+            AccionAuditoria.RecuperacionSolicitada, usuario.Id, nameof(Usuario), usuario.Id, ahora), ct);
         await unitOfWork.SaveChangesAsync(ct);
 
         await email.EnviarRecuperacionContrasenaAsync(usuario.Email, usuario.NombreCompleto, tokenSeguro.Token, ct);

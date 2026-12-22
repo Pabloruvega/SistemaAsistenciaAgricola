@@ -15,14 +15,62 @@ public class SaaDbContext(DbContextOptions<SaaDbContext> options) : DbContext(op
     public DbSet<Rol> Roles => Set<Rol>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<TokenUsuario> TokensUsuario => Set<TokenUsuario>();
+    public DbSet<RegistroAuditoria> RegistrosAuditoria => Set<RegistroAuditoria>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Habilita PostGIS para las geometrías de lote (fase 2).
         modelBuilder.HasPostgresExtension("postgis");
 
+        // BaseEntity es solo una clase base de C# (aporta el Id), no una tabla. Hay que aclararlo
+        // ANTES de las configuraciones: RegistroAuditoria tiene una referencia de tipo BaseEntity
+        // (EntidadPendiente) y, sin esto, EF la toma como entidad y como base de las demás.
+        modelBuilder.Ignore<BaseEntity>();
+
         // Aplica todas las clases IEntityTypeConfiguration<T> de Persistence/Configurations
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SaaDbContext).Assembly);
         base.OnModelCreating(modelBuilder);
+    }
+
+    /// <summary>
+    /// Guarda todo en una transacción. Caso especial de la bitácora: un registro sobre una entidad
+    /// que se crea en el mismo caso de uso (por ejemplo, "usuario registrado") necesita el Id que la
+    /// base le asigna a esa entidad. Entonces, dentro de UNA transacción:
+    ///   1. se guarda todo lo demás (la base asigna los Id),
+    ///   2. se completa entity_id en esos registros y se guardan.
+    /// Si algo falla, no queda nada guardado (ni la entidad ni su registro).
+    /// </summary>
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var pendientes = ChangeTracker.Entries<RegistroAuditoria>()
+            .Where(e => e.State == EntityState.Added && e.Entity.EntidadPendiente is not null)
+            .Select(e => e.Entity)
+            .ToList();
+
+        if (pendientes.Count == 0)
+            return await base.SaveChangesAsync(cancellationToken);
+
+        // Si ya hay una transacción abierta se usa esa; si no, se abre una propia
+        await using var transaccion = Database.CurrentTransaction is null
+            ? await Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
+        foreach (var registro in pendientes)
+            Entry(registro).State = EntityState.Detached;
+
+        var filas = await base.SaveChangesAsync(cancellationToken);
+
+        foreach (var registro in pendientes)
+        {
+            registro.ResolverEntidadPendiente();
+            RegistrosAuditoria.Add(registro);
+        }
+
+        filas += await base.SaveChangesAsync(cancellationToken);
+
+        if (transaccion is not null)
+            await transaccion.CommitAsync(cancellationToken);
+
+        return filas;
     }
 }

@@ -2,6 +2,7 @@ using MediatR;
 using SAA.Application.Contracts.Infrastructure;
 using SAA.Domain.Constants;
 using SAA.Domain.Entities;
+using SAA.Domain.Enums;
 using SAA.Domain.Exceptions;
 using SAA.Domain.Interfaces;
 using SAA.Domain.Policies;
@@ -18,6 +19,7 @@ public sealed class InicializarSuperAdministradorHandler(
     IUsuarioRepositorio usuarios,
     IRolRepositorio roles,
     IPasswordHasher hasher,
+    IRegistroAuditoriaRepositorio auditoria,
     IReloj reloj,
     IUnitOfWork unitOfWork)
     : IRequestHandler<InicializarSuperAdministradorCommand, ResultadoInicializacion>
@@ -53,6 +55,9 @@ public sealed class InicializarSuperAdministradorHandler(
             reloj.AhoraUtc);
 
         await usuarios.AgregarAsync(superAdmin, ct);
+        // Lo ejecuta el sistema al arrancar: el autor es el propio Super Administrador (se completa al guardar)
+        await auditoria.AgregarAsync(RegistroAuditoria.CrearSobreEntidadNueva(
+            AccionAuditoria.SuperAdministradorInicialCreado, null, superAdmin, reloj.AhoraUtc), ct);
         await unitOfWork.SaveChangesAsync(ct);
 
         return ResultadoInicializacion.Creado;

@@ -11,7 +11,7 @@ public class IniciarSesionHandlerTests
     private readonly HasherFake _hasher = new();
 
     private IniciarSesionHandler CrearHandler() =>
-        new(new UsuarioRepositorioFake(_db), _hasher, new TokenServiceFake(), _reloj, _db);
+        new(new UsuarioRepositorioFake(_db), _hasher, new TokenServiceFake(), new RegistroAuditoriaRepositorioFake(_db), _reloj, _db);
 
     [Fact]
     public async Task Credenciales_correctas_devuelven_token_y_datos_del_usuario()

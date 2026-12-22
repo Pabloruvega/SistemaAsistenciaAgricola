@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Aviso } from '@/components/Aviso'
 import { CampoFormulario } from '@/components/CampoFormulario'
@@ -44,7 +45,12 @@ export function RegistrarUsuarioPage() {
 
   return (
     <div className="grid gap-6">
-      <h1 className="text-2xl font-semibold">Registrar usuario</h1>
+      <div>
+        <Link to="/usuarios" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          ← Volver a usuarios
+        </Link>
+        <h1 className="text-2xl font-semibold">Registrar usuario</h1>
+      </div>
       <Card className="max-w-lg">
         <CardHeader>
           <CardTitle>Datos del nuevo usuario</CardTitle>

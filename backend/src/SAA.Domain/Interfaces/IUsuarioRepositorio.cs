@@ -15,5 +15,9 @@ public interface IUsuarioRepositorio
 
     /// <summary>Indica si existe al menos un usuario con ese rol (por ejemplo, un Super Administrador).</summary>
     Task<bool> ExisteConRolAsync(string nombreRol, CancellationToken ct = default);
+
+    /// <summary>Todos los usuarios con su Rol, ordenados por nombre (pantalla de administración).</summary>
+    Task<IReadOnlyList<Usuario>> ListarAsync(CancellationToken ct = default);
+
     Task AgregarAsync(Usuario usuario, CancellationToken ct = default);
 }

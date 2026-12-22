@@ -26,6 +26,9 @@ public class UsuarioRepositorio(SaaDbContext context) : IUsuarioRepositorio
     public Task<bool> ExisteConRolAsync(string nombreRol, CancellationToken ct = default) =>
         context.Usuarios.AnyAsync(u => u.Rol!.Nombre == nombreRol, ct);
 
+    public async Task<IReadOnlyList<Usuario>> ListarAsync(CancellationToken ct = default) =>
+        await context.Usuarios.AsNoTracking().Include(u => u.Rol).OrderBy(u => u.NombreCompleto).ToListAsync(ct);
+
     public async Task AgregarAsync(Usuario usuario, CancellationToken ct = default) =>
         await context.Usuarios.AddAsync(usuario, ct);
 }

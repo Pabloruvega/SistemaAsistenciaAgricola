@@ -16,10 +16,10 @@ public class RecuperacionYPerfilTests
     private readonly EmailFake _email = new();
 
     private SolicitarRecuperacionHandler Solicitar() => new(
-        new UsuarioRepositorioFake(_db), new TokenUsuarioRepositorioFake(_db), _generador, _email, _reloj, _db);
+        new UsuarioRepositorioFake(_db), new TokenUsuarioRepositorioFake(_db), _generador, _email, new RegistroAuditoriaRepositorioFake(_db), _reloj, _db);
 
     private RestablecerContrasenaHandler Restablecer() => new(
-        new TokenUsuarioRepositorioFake(_db), new UsuarioRepositorioFake(_db), _hasher, _generador, _reloj, _db);
+        new TokenUsuarioRepositorioFake(_db), new UsuarioRepositorioFake(_db), _hasher, _generador, new RegistroAuditoriaRepositorioFake(_db), _reloj, _db);
 
     [Fact]
     public async Task Correo_inexistente_no_falla_ni_envia_nada()
@@ -69,7 +69,7 @@ public class RecuperacionYPerfilTests
     public async Task Cambiar_contrasena_con_la_actual_incorrecta_no_aplica_cambios()
     {
         var usuario = _db.AgregarUsuarioActivo("pablo@ejemplo.com", _hasher.Hash("Campo2026"));
-        var handler = new CambiarContrasenaHandler(new UsuarioRepositorioFake(_db), _hasher, _db);
+        var handler = new CambiarContrasenaHandler(new UsuarioRepositorioFake(_db), _hasher, new RegistroAuditoriaRepositorioFake(_db), _reloj, _db);
 
         await Assert.ThrowsAsync<DomainRuleException>(() =>
             handler.Handle(new CambiarContrasenaCommand(usuario.Id, "Equivocada1", "Nueva2026"), default));
@@ -83,7 +83,7 @@ public class RecuperacionYPerfilTests
     [InlineData("Pablo", "nuevo@ejemplo.com", "Campo2026", "SuperAdministrador")] // rol no asignable
     public void Validator_de_registro_rechaza_datos_invalidos(string nombre, string email, string contrasena, string rol)
     {
-        var resultado = new RegistrarUsuarioCommandValidator().Validate(new RegistrarUsuarioCommand(nombre, email, contrasena, rol));
+        var resultado = new RegistrarUsuarioCommandValidator().Validate(new RegistrarUsuarioCommand(1, nombre, email, contrasena, rol));
         Assert.False(resultado.IsValid);
     }
 
@@ -91,7 +91,7 @@ public class RecuperacionYPerfilTests
     public void Validator_de_registro_acepta_datos_validos()
     {
         var resultado = new RegistrarUsuarioCommandValidator()
-            .Validate(new RegistrarUsuarioCommand("Pablo Vega", "nuevo@ejemplo.com", "Campo2026", "Productor"));
+            .Validate(new RegistrarUsuarioCommand(1, "Pablo Vega", "nuevo@ejemplo.com", "Campo2026", "Productor"));
         Assert.True(resultado.IsValid);
     }
 }

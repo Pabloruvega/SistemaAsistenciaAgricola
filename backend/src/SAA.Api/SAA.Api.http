@@ -96,6 +96,36 @@ Content-Type: application/json
   "nuevaContrasena": "Siembra2028"
 }
 
+### ─────────── Administración de usuarios (Administrador / Super Administrador) ───────────
+
+### Listar usuarios
+GET {{api}}/api/usuarios
+Authorization: Bearer {{tokenAdmin}}
+
+### Cambiar el correo de un usuario (RF04). Cambiá el 2 por el id que aparece en el listado.
+# Si la cuenta no estaba activada, se envía un enlace de activación nuevo al correo corregido.
+PUT {{api}}/api/usuarios/2/email
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nuevoEmail": "productor.corregido@prueba.com"
+}
+
+### ─────────── Auditoría (RNF13, solo Super Administrador) ───────────
+
+### Últimos 20 registros
+GET {{api}}/api/auditoria?pagina=1&tamanoPagina=20
+Authorization: Bearer {{tokenAdmin}}
+
+### Solo eventos de seguridad (logins fallidos, bloqueos, cambios de contraseña)
+GET {{api}}/api/auditoria?soloSeguridad=true
+Authorization: Bearer {{tokenAdmin}}
+
+### Filtrar por acción
+GET {{api}}/api/auditoria?accion=InicioSesionFallido
+Authorization: Bearer {{tokenAdmin}}
+
 ### ─────────── Simulador (requiere Productor, Ingeniero o Super Administrador) ───────────
 POST {{api}}/api/simulador
 Authorization: Bearer {{tokenProductor}}

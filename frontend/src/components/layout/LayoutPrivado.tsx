@@ -3,7 +3,7 @@ import { LogOut, Sprout } from 'lucide-react'
 import { useAuth } from '@/auth/contextoAuth'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { NOMBRE_VISIBLE_ROL, ROLES_ADMINISTRACION, type Rol } from '@/types/usuario'
+import { NOMBRE_VISIBLE_ROL, ROLES, ROLES_ADMINISTRACION, type Rol } from '@/types/usuario'
 
 interface ItemMenu {
   ruta: string
@@ -15,7 +15,8 @@ interface ItemMenu {
 /** Menú principal. Las fases siguientes agregan acá Parcelas, Ciclos, Simulador, etc. */
 const MENU: ItemMenu[] = [
   { ruta: '/', texto: 'Inicio' },
-  { ruta: '/usuarios/nuevo', texto: 'Registrar usuario', roles: ROLES_ADMINISTRACION },
+  { ruta: '/usuarios', texto: 'Usuarios', roles: ROLES_ADMINISTRACION },
+  { ruta: '/auditoria', texto: 'Auditoría', roles: [ROLES.SuperAdministrador] },
   { ruta: '/perfil', texto: 'Mi perfil' },
 ]
 
@@ -43,7 +44,7 @@ export function LayoutPrivado() {
               <NavLink
                 key={item.ruta}
                 to={item.ruta}
-                end
+                end={item.ruta === '/'}
                 className={({ isActive }) =>
                   cn(
                     'rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-muted',

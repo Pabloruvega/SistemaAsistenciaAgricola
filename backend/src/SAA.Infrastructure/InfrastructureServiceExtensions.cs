@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Resend;
 using SAA.Application.Contracts.Infrastructure;
+using SAA.Domain.Enums;
 using SAA.Domain.Interfaces;
 using SAA.Infrastructure.Middleware;
 using SAA.Infrastructure.Persistence;
@@ -27,8 +28,12 @@ public static class InfrastructureServiceExtensions
                 "En producción: variable de entorno ConnectionStrings__Default en el servicio.");
 
         // 1. DbContext (Scoped: una instancia por request HTTP)
+        //    MapEnum: la acción de auditoría se guarda en el enum nativo de PostgreSQL audit_action
+        //    (desde EF 9 se registra acá, dentro de UseNpgsql, y la migración crea el tipo).
         services.AddDbContext<SaaDbContext>(options =>
-            options.UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite()));
+            options.UseNpgsql(connectionString, npgsql => npgsql
+                .UseNetTopologySuite()
+                .MapEnum<AccionAuditoria>("audit_action")));
 
         // 2. Unidad de trabajo: es el mismo DbContext de la request
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<SaaDbContext>());
@@ -38,6 +43,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
         services.AddScoped<IRolRepositorio, RolRepositorio>();
         services.AddScoped<ITokenUsuarioRepositorio, TokenUsuarioRepositorio>();
+        services.AddScoped<IRegistroAuditoriaRepositorio, RegistroAuditoriaRepositorio>();
 
         // 4. Servicios externos (contratos de Application/Contracts/Infrastructure)
         services.AddOptions<JwtOptions>()
