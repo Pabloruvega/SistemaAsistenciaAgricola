@@ -1,3 +1,4 @@
+using MediatR;
 using SAA.Application.Features.Usuarios.Commands.InicializarSuperAdministrador;
 
 namespace SAA.Api.Extensions;
@@ -14,8 +15,8 @@ public static class InicializacionExtensions
     public static async Task InicializarSuperAdministradorAsync(this WebApplication app)
     {
         using var scope = app.Services.CreateScope();
-        var logger = scope.ServiceProvider.GetRequiredService<ILogger<InicializarSuperAdministradorHandler>>();
-        var handler = scope.ServiceProvider.GetRequiredService<InicializarSuperAdministradorHandler>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<InicializarSuperAdministradorCommand>>();
+        var mediator = scope.ServiceProvider.GetRequiredService<ISender>();
 
         var command = new InicializarSuperAdministradorCommand(
             app.Configuration["SUPERADMIN_EMAIL"],
@@ -24,7 +25,7 @@ public static class InicializacionExtensions
 
         try
         {
-            var resultado = await handler.Handle(command);
+            var resultado = await mediator.Send(command);
             switch (resultado)
             {
                 case ResultadoInicializacion.Creado:

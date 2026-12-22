@@ -15,4 +15,13 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- MediatR 12.5.0: última versión con licencia Apache 2.0 (desde la 13.0 es dual RPL/comercial).
+         Versión fijada a propósito: no actualizar sin revisar la licencia. -->
+    <PackageReference Include="MediatR" Version="12.5.0" />
+    <!-- Validación de los Commands/Queries (Unidad 5) -->
+    <PackageReference Include="FluentValidation" Version="12.0.0" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.0.0" />
+  </ItemGroup>
+
 </Project>

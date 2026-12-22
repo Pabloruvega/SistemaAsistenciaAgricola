@@ -1,3 +1,4 @@
+using MediatR;
 using SAA.Application.Contracts.Infrastructure;
 using SAA.Domain.Constants;
 using SAA.Domain.Entities;
@@ -19,8 +20,9 @@ public sealed class InicializarSuperAdministradorHandler(
     IPasswordHasher hasher,
     IReloj reloj,
     IUnitOfWork unitOfWork)
+    : IRequestHandler<InicializarSuperAdministradorCommand, ResultadoInicializacion>
 {
-    public async Task<ResultadoInicializacion> Handle(InicializarSuperAdministradorCommand command, CancellationToken ct = default)
+    public async Task<ResultadoInicializacion> Handle(InicializarSuperAdministradorCommand command, CancellationToken ct)
     {
         // 1. Si ya existe un Super Administrador, no se toca nada (aunque cambien las variables)
         if (await usuarios.ExisteConRolAsync(NombresRol.SuperAdministrador, ct))

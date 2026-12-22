@@ -6,6 +6,7 @@
     <Project Path="src/SAA.Infrastructure/SAA.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/SAA.Application.Tests/SAA.Application.Tests.csproj" />
     <Project Path="tests/SAA.Domain.Tests/SAA.Domain.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,3 +1,4 @@
+using MediatR;
 using SAA.Domain.Entities;
 using SAA.Domain.Enums;
 using SAA.Domain.Exceptions;
@@ -11,11 +12,12 @@ namespace SAA.Application.Features.Insumos.Queries.SimularInsumos;
 /// Caso de uso: calcula los insumos de un escenario sin guardar nada (RF11).
 /// Orquesta, no inventa reglas: obtiene el cultivo por el puerto del repositorio, arma el
 /// Value Object MarcoPlantacion (que valida los valores) y delega el cálculo al servicio de dominio.
-/// No conoce EF Core ni HTTP. El método se llama Handle para pasar a MediatR sin cambios.
+/// No conoce EF Core ni HTTP.
 /// </summary>
 public sealed class SimularInsumosHandler(ITipoCultivoRepositorio tiposCultivo)
+    : IRequestHandler<SimularInsumosQuery, SimularInsumosResponse>
 {
-    public async Task<SimularInsumosResponse> Handle(SimularInsumosQuery query, CancellationToken ct = default)
+    public async Task<SimularInsumosResponse> Handle(SimularInsumosQuery query, CancellationToken ct)
     {
         // 1. Obtener la entidad: si no existe, el caso de uso lanza NotFoundException (→ 404)
         var cultivo = await tiposCultivo.ObtenerPorIdAsync(query.TipoCultivoId, ct)

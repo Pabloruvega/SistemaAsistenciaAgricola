@@ -1,10 +1,104 @@
 @api = http://localhost:5071
 
-### Fase 0: salud de la API y de la base
+### ─────────── Fase 0 ───────────
+
+### Salud de la API y de la base (público)
 GET {{api}}/api/health
 
-### Simulador de bordos (usa el "Cultivo de ejemplo" del dato semilla)
+### ─────────── Fase 1: acceso ───────────
+# Flujo para probar:
+#   1. Login como Super Administrador → copiar "token" de la respuesta en @tokenAdmin
+#   2. Registrar un usuario → en la consola de la API aparece el "CORREO (simulado)" con el enlace
+#   3. Copiar el token del enlace (lo que va después de ?token=) en "Activar cuenta"
+#   4. Login con el usuario nuevo
+
+### 1. Login (RF02). Usá el SUPERADMIN_EMAIL / SUPERADMIN_PASSWORD de tus user-secrets
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "tu@correo.com",
+  "contrasena": "TuContraseña2026"
+}
+
+### Pegá acá el token del login del Super Administrador
+@tokenAdmin = PEGAR_TOKEN_AQUI
+
+### 2. Registrar usuario (RF01, solo Administrador / Super Administrador)
+POST {{api}}/api/usuarios
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nombreCompleto": "Productor de Prueba",
+  "email": "productor@prueba.com",
+  "contrasena": "Campo2026",
+  "rol": "Productor"
+}
+
+### 3. Activar cuenta (RF01). El token sale del enlace que aparece en la consola de la API
+POST {{api}}/api/auth/activar-cuenta
+Content-Type: application/json
+
+{
+  "token": "PEGAR_TOKEN_DEL_ENLACE"
+}
+
+### 4. Login con el usuario nuevo (probá también 5 veces con una contraseña incorrecta → bloqueo)
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "productor@prueba.com",
+  "contrasena": "Campo2026"
+}
+
+### Pegá acá el token del Productor
+@tokenProductor = PEGAR_TOKEN_AQUI
+
+### Perfil propio (RF04)
+GET {{api}}/api/perfil
+Authorization: Bearer {{tokenProductor}}
+
+### Editar nombre (RF04)
+PUT {{api}}/api/perfil
+Authorization: Bearer {{tokenProductor}}
+Content-Type: application/json
+
+{
+  "nombreCompleto": "Productor Editado"
+}
+
+### Cambiar contraseña (HU-04)
+PUT {{api}}/api/perfil/contrasena
+Authorization: Bearer {{tokenProductor}}
+Content-Type: application/json
+
+{
+  "contrasenaActual": "Campo2026",
+  "nuevaContrasena": "Cosecha2027"
+}
+
+### Solicitar recuperación (RF03): responde 202 exista o no el correo
+POST {{api}}/api/auth/solicitar-recuperacion
+Content-Type: application/json
+
+{
+  "email": "productor@prueba.com"
+}
+
+### Restablecer contraseña (RF03). El token sale del enlace de la consola (vence en 30 min)
+POST {{api}}/api/auth/restablecer-contrasena
+Content-Type: application/json
+
+{
+  "token": "PEGAR_TOKEN_DEL_ENLACE",
+  "nuevaContrasena": "Siembra2028"
+}
+
+### ─────────── Simulador (requiere Productor, Ingeniero o Super Administrador) ───────────
 POST {{api}}/api/simulador
+Authorization: Bearer {{tokenProductor}}
 Content-Type: application/json
 
 {
@@ -16,4 +110,16 @@ Content-Type: application/json
   "distanciaEntrePlantasCm": 30,
   "hilerasPorBordo": 1,
   "lineasCintaPorBordo": 1
+}
+
+### Errores para probar: sin token → 401; con token de Productor en /api/usuarios → 403
+POST {{api}}/api/usuarios
+Authorization: Bearer {{tokenProductor}}
+Content-Type: application/json
+
+{
+  "nombreCompleto": "No debería poder",
+  "email": "x@prueba.com",
+  "contrasena": "Campo2026",
+  "rol": "Productor"
 }

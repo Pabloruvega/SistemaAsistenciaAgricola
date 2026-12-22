@@ -15,7 +15,7 @@ public class TokenUsuarioConfiguration : IEntityTypeConfiguration<TokenUsuario>
         b.Property(x => x.Id).HasColumnName("id_token");
 
         b.Property(x => x.UsuarioId).HasColumnName("usuario_id");
-        b.HasOne<Usuario>().WithMany()
+        b.HasOne(x => x.Usuario).WithMany()
             .HasForeignKey(x => x.UsuarioId)
             .OnDelete(DeleteBehavior.Cascade); // los tokens no tienen sentido sin su usuario
 

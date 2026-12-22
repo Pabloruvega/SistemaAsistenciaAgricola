@@ -12,6 +12,7 @@ namespace SAA.Domain.Entities;
 public class TokenUsuario : BaseEntity
 {
     public int UsuarioId { get; private set; }
+    public Usuario? Usuario { get; private set; }
     public TipoTokenUsuario Tipo { get; private set; }
     public string HashToken { get; private set; } = string.Empty;
     public DateTimeOffset CreadoEn { get; private set; }
@@ -40,6 +41,18 @@ public class TokenUsuario : BaseEntity
             CreadoEn = ahora,
             ExpiraEn = ahora + vigencia
         };
+    }
+
+    /// <summary>
+    /// Crea el token a partir del usuario (aunque todavía no tenga Id). Así el usuario y su
+    /// token se guardan en una sola transacción: EF completa el UsuarioId al insertar.
+    /// </summary>
+    public static TokenUsuario Crear(Usuario usuario, TipoTokenUsuario tipo, string hashToken, DateTimeOffset ahora)
+    {
+        ArgumentNullException.ThrowIfNull(usuario);
+        var token = Crear(usuario.Id, tipo, hashToken, ahora);
+        token.Usuario = usuario;
+        return token;
     }
 
     public bool EstaExpirado(DateTimeOffset ahora) => ahora >= ExpiraEn;

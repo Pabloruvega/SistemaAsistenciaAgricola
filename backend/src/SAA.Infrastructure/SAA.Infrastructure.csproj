@@ -28,5 +28,9 @@
          corregida de CVE-2026-128145 / GHSA-jhxf-6qff-p2jg (afecta 10.0.0 a 10.0.15). -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Envío de correos (RF01, RF03, RF13): SDK oficial de Resend para .NET (compila para .NET 8 y .NET 10) -->
+    <PackageReference Include="Resend" Version="0.29.0" />
+  </ItemGroup>
 
 </Project>

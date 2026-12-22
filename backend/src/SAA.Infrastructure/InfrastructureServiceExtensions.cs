@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Resend;
 using SAA.Application.Contracts.Infrastructure;
 using SAA.Domain.Interfaces;
 using SAA.Infrastructure.Middleware;
@@ -47,10 +48,26 @@ public static class InfrastructureServiceExtensions
             .Validate(o => o.ExpiracionHoras > 0, "Jwt:ExpiracionHoras debe ser mayor que cero.")
             .ValidateOnStart(); // si falta la clave, la API no arranca (mejor que fallar en el primer login)
 
+        services.AddOptions<AppOptions>().Bind(configuration.GetSection(AppOptions.Seccion));
+
         services.AddSingleton<IReloj, RelojSistema>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<IGeneradorTokenSeguro, GeneradorTokenSeguro>();
         services.AddScoped<ITokenService, JwtTokenService>();
+
+        // Correo: si hay API key de Resend (producción) se envía de verdad; si no (desarrollo), se escribe en la consola.
+        // Cambiar de proveedor o de remitente es configuración, no código.
+        var resend = configuration.GetSection(CorreoResendOptions.Seccion).Get<CorreoResendOptions>() ?? new CorreoResendOptions();
+        services.AddOptions<CorreoResendOptions>().Bind(configuration.GetSection(CorreoResendOptions.Seccion));
+        if (resend.EstaConfigurado)
+        {
+            services.AddResend(o => o.ApiToken = resend.ApiKey);
+            services.AddScoped<IEmailService, ResendEmailService>();
+        }
+        else
+        {
+            services.AddScoped<IEmailService, ConsolaEmailService>();
+        }
 
         // 5. Manejo global de errores → ProblemDetails (RFC 7807)
         services.AddExceptionHandler<GlobalExceptionHandler>();

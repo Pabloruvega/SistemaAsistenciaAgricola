@@ -13,15 +13,16 @@ builder.Services.AddControllers()
 builder.Services.AddOpenApi();
 
 // Cada capa registra sus propios servicios
-builder.Services.AddApplication();                          // casos de uso
-builder.Services.AddInfrastructure(builder.Configuration);  // EF Core, repositorios, manejo de errores
+builder.Services.AddApplication();                          // MediatR, Validators, casos de uso
+builder.Services.AddInfrastructure(builder.Configuration);  // EF Core, repositorios, BCrypt, JWT, errores
+
+// Seguridad (Unidad 6): autenticación JWT Bearer + autorización por roles (RNF08, RNF09)
+builder.Services.AddAutenticacionJwt();
 
 // CORS: solo el frontend autorizado (en producción, el dominio de Vercel)
 var origenes = builder.Configuration.GetSection("Cors:Origenes").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddPolicy("Frontend", p =>
     p.WithOrigins(origenes).AllowAnyHeader().AllowAnyMethod()));
-
-// Fase 1: aquí se agregan AddAuthentication().AddJwtBearer(...) y AddAuthorization()
 
 var app = builder.Build();
 
@@ -39,8 +40,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
-// Fase 1: app.UseAuthentication(); va aquí, SIEMPRE antes de UseAuthorization()
-app.UseAuthorization();
+app.UseAuthentication();     // 1ro: ¿quién sos? (lee y valida el JWT)
+app.UseAuthorization();      // 2do: ¿qué podés hacer? ([Authorize(Roles = ...)])
 app.MapControllers();
 
 app.Run();
