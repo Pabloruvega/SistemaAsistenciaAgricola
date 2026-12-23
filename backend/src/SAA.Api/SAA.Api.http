@@ -17,7 +17,7 @@ POST {{api}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "tu@correo.com",
+  "email": "pablovega6756@gmail.com",
   "contrasena": "TuContraseña2026"
 }
 
@@ -124,6 +124,67 @@ Authorization: Bearer {{tokenAdmin}}
 
 ### Filtrar por acción
 GET {{api}}/api/auditoria?accion=InicioSesionFallido
+Authorization: Bearer {{tokenAdmin}}
+
+### ─────────── Lotes (RF05 a RF08) ───────────
+# Usá el token de un Productor activo (o del Super Administrador).
+
+### Crear un lote (un cuadrado de unos 100 m de lado en San Juan → aprox. 1 ha)
+POST {{api}}/api/lotes
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nombre": "Lote de prueba",
+  "perimetro": [
+    { "latitud": -31.5000, "longitud": -68.5000 },
+    { "latitud": -31.5000, "longitud": -68.4990 },
+    { "latitud": -31.5009, "longitud": -68.4990 },
+    { "latitud": -31.5009, "longitud": -68.5000 }
+  ],
+  "ubicacion": { "provinciaNombre": "San Juan" }
+}
+
+### Perímetro inválido (líneas cruzadas) → 422
+POST {{api}}/api/lotes
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nombre": "Lote cruzado",
+  "perimetro": [
+    { "latitud": -31.5000, "longitud": -68.5000 },
+    { "latitud": -31.5009, "longitud": -68.4990 },
+    { "latitud": -31.5000, "longitud": -68.4990 },
+    { "latitud": -31.5009, "longitud": -68.5000 }
+  ]
+}
+
+### Listar mis lotes
+GET {{api}}/api/lotes
+Authorization: Bearer {{tokenAdmin}}
+
+### Ver un lote (cambiá el 1 por el id que devolvió el alta)
+GET {{api}}/api/lotes/1
+Authorization: Bearer {{tokenAdmin}}
+
+### Editar: cambiar el perímetro recalcula la superficie
+PUT {{api}}/api/lotes/1
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{
+  "nombre": "Lote de prueba (ampliado)",
+  "perimetro": [
+    { "latitud": -31.5000, "longitud": -68.5000 },
+    { "latitud": -31.5000, "longitud": -68.4980 },
+    { "latitud": -31.5018, "longitud": -68.4980 },
+    { "latitud": -31.5018, "longitud": -68.5000 }
+  ]
+}
+
+### Eliminar (borrado lógico) → 204
+DELETE {{api}}/api/lotes/1
 Authorization: Bearer {{tokenAdmin}}
 
 ### ─────────── Simulador (requiere Productor, Ingeniero o Super Administrador) ───────────

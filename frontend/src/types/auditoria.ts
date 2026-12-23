@@ -36,6 +36,9 @@ export const NOMBRE_ACCION: Record<string, string> = {
   CuentaActivada: 'Cuenta activada',
   PerfilActualizado: 'Perfil actualizado',
   EmailCambiado: 'Correo cambiado',
+  LoteCreado: 'Lote creado',
+  LoteEditado: 'Lote editado',
+  LoteEliminado: 'Lote eliminado',
 }
 
 /** Motivos que aparecen en details.motivo, en palabras. */

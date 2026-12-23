@@ -17,6 +17,7 @@ public sealed class BaseEnMemoria : IUnitOfWork
     public List<TokenUsuario> Tokens { get; } = [];
     public List<Rol> Roles { get; } = [];
     public List<RegistroAuditoria> Auditoria { get; } = [];
+    public List<Lote> Lotes { get; } = [];
     public int Guardados { get; private set; }
     private int _siguienteId = 1;
 
@@ -36,6 +37,15 @@ public sealed class BaseEnMemoria : IUnitOfWork
             typeof(Usuario).GetProperty(nameof(Usuario.Rol))!.SetValue(u, Roles.First(r => r.Id == u.RolId));
         foreach (var t in Tokens.Where(t => t.UsuarioId == 0 && t.Usuario is not null))
             typeof(TokenUsuario).GetProperty(nameof(TokenUsuario.UsuarioId))!.SetValue(t, t.Usuario!.Id);
+        foreach (var l in Lotes.Where(l => l.Id == 0))
+        {
+            AsignarId(l, _siguienteId++);
+            foreach (var a in l.Accesos.Where(a => a.Id == 0))
+            {
+                AsignarId(a, _siguienteId++);
+                typeof(AccesoLote).GetProperty(nameof(AccesoLote.LoteId))!.SetValue(a, l.Id);
+            }
+        }
         // Igual que SaaDbContext: los registros sobre entidades nuevas reciben el Id real
         foreach (var r in Auditoria.Where(r => r.EntidadPendiente is not null))
             r.ResolverEntidadPendiente();
@@ -172,5 +182,42 @@ public sealed class EmailFake : IEmailService
     {
         Enviados.Add((destino.Value, "recuperacion", token));
         return Task.CompletedTask;
+    }
+}
+
+
+public sealed class LoteRepositorioFake(BaseEnMemoria db) : ILoteRepositorio
+{
+    public Task<Lote?> ObtenerActivoPorIdAsync(int id, CancellationToken ct = default) =>
+        Task.FromResult(db.Lotes.FirstOrDefault(l => l.Id == id && l.EstaActivo));
+
+    public Task<IReadOnlyList<Lote>> ListarActivosDeUsuarioAsync(int usuarioId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Lote>>(db.Lotes
+            .Where(l => l.EstaActivo && l.AccesoDe(usuarioId) is not null)
+            .OrderBy(l => l.Nombre).ToList());
+
+    public Task<IReadOnlyList<Lote>> ListarActivosAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Lote>>(db.Lotes.Where(l => l.EstaActivo).OrderBy(l => l.Nombre).ToList());
+
+    public Task AgregarAsync(Lote lote, CancellationToken ct = default)
+    {
+        db.Lotes.Add(lote);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Sustituye a PostGIS en los tests: devuelve un valor fijo configurable y cuenta las llamadas,
+/// para verificar que la superficie se recalcula solo cuando cambia el perímetro.
+/// </summary>
+public sealed class CalculadoraSuperficieFake : ICalculadoraSuperficie
+{
+    public decimal Hectareas { get; set; } = 12.3456m;
+    public int Llamadas { get; private set; }
+
+    public Task<decimal> CalcularHectareasAsync(Perimetro perimetro, CancellationToken ct = default)
+    {
+        Llamadas++;
+        return Task.FromResult(Hectareas);
     }
 }

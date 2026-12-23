@@ -14,4 +14,9 @@ public static class ClaimsPrincipalExtensions
         int.TryParse(usuario.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
             ? id
             : throw new NoAutorizadoException("El token no identifica a un usuario válido.");
+
+    /// <summary>Rol del usuario según el token (claim Role). Lo usan los casos de uso con permisos por rol.</summary>
+    public static string ObtenerRol(this ClaimsPrincipal usuario) =>
+        usuario.FindFirstValue(ClaimTypes.Role)
+            ?? throw new NoAutorizadoException("El token no indica el rol del usuario.");
 }

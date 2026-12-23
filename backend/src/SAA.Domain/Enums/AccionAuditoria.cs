@@ -22,4 +22,9 @@ public enum AccionAuditoria
     CuentaActivada,
     PerfilActualizado,
     EmailCambiado,
+
+    // ---------- Lotes (fase 2) ----------
+    LoteCreado,
+    LoteEditado,
+    LoteEliminado,
 }

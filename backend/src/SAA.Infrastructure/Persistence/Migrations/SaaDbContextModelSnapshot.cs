@@ -3,6 +3,7 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using NetTopologySuite.Geometries;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using SAA.Domain.Enums;
 using SAA.Infrastructure.Persistence;
@@ -21,9 +22,134 @@ namespace SAA.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "audit_action", new[] { "contrasena_cambiada", "contrasena_restablecida", "cuenta_activada", "cuenta_bloqueada", "email_cambiado", "inicio_sesion_exitoso", "inicio_sesion_fallido", "perfil_actualizado", "recuperacion_solicitada", "super_administrador_inicial_creado", "usuario_registrado" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "access_level", new[] { "asesor", "lectura", "propietario" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "audit_action", new[] { "contrasena_cambiada", "contrasena_restablecida", "cuenta_activada", "cuenta_bloqueada", "email_cambiado", "inicio_sesion_exitoso", "inicio_sesion_fallido", "lote_creado", "lote_editado", "lote_eliminado", "perfil_actualizado", "recuperacion_solicitada", "super_administrador_inicial_creado", "usuario_registrado" });
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("SAA.Domain.Entities.AccesoLote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id_access_lot");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("LoteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("lot_id");
+
+                    b.Property<NivelAcceso>("Nivel")
+                        .HasColumnType("access_level")
+                        .HasColumnName("access_level");
+
+                    b.Property<DateTimeOffset>("OtorgadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("granted_at");
+
+                    b.Property<int>("OtorgadoPorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("granted_by");
+
+                    b.Property<DateTimeOffset?>("RevocadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoteId");
+
+                    b.HasIndex("OtorgadoPorId");
+
+                    b.HasIndex("UsuarioId", "LoteId")
+                        .IsUnique()
+                        .HasFilter("revoked_at IS NULL");
+
+                    b.ToTable("acceso_lote", (string)null);
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.Lote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id_lot");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DepartamentoCodigo")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("department_code");
+
+                    b.Property<string>("DepartamentoNombre")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("department_name");
+
+                    b.Property<bool>("EstaActivo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("LocalidadNombre")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("locality_name");
+
+                    b.Property<string>("MunicipioNombre")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("municipality_name");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.Property<Polygon>("Perimetro")
+                        .IsRequired()
+                        .HasColumnType("geometry(Polygon,4326)")
+                        .HasColumnName("perimeter_geom");
+
+                    b.Property<string>("ProvinciaCodigo")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("province_code");
+
+                    b.Property<string>("ProvinciaNombre")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("province_name");
+
+                    b.Property<decimal>("SuperficieHectareas")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)")
+                        .HasColumnName("area_hectares");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EstaActivo");
+
+                    b.HasIndex("Perimetro");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Perimetro"), "gist");
+
+                    b.ToTable("lote", (string)null);
+                });
 
             modelBuilder.Entity("SAA.Domain.Entities.RegistroAuditoria", b =>
                 {
@@ -323,6 +449,31 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SAA.Domain.Entities.AccesoLote", b =>
+                {
+                    b.HasOne("SAA.Domain.Entities.Lote", "Lote")
+                        .WithMany("Accesos")
+                        .HasForeignKey("LoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SAA.Domain.Entities.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("OtorgadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SAA.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Lote");
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("SAA.Domain.Entities.RegistroAuditoria", b =>
                 {
                     b.HasOne("SAA.Domain.Entities.Usuario", "Usuario")
@@ -378,6 +529,11 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Rol");
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.Lote", b =>
+                {
+                    b.Navigation("Accesos");
                 });
 #pragma warning restore 612, 618
         }

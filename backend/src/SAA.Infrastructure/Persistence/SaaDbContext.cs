@@ -16,6 +16,8 @@ public class SaaDbContext(DbContextOptions<SaaDbContext> options) : DbContext(op
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<TokenUsuario> TokensUsuario => Set<TokenUsuario>();
     public DbSet<RegistroAuditoria> RegistrosAuditoria => Set<RegistroAuditoria>();
+    public DbSet<Lote> Lotes => Set<Lote>();
+    public DbSet<AccesoLote> AccesosLote => Set<AccesoLote>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

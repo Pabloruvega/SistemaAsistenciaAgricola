@@ -184,6 +184,11 @@ const ETIQUETA_DETALLE: Record<string, string> = {
   nombreAnterior: 'antes',
   nombreNuevo: 'ahora',
   reenvioActivacion: 'reenvío de activación',
+  nombre: 'nombre',
+  hectareas: 'ha',
+  cambios: 'cambios',
+  hectareasAnteriores: 'ha antes',
+  hectareasNuevas: 'ha ahora',
 }
 
 /** Convierte el JSON de details en un texto corto y legible. */
