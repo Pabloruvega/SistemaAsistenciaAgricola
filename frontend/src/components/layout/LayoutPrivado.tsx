@@ -15,6 +15,7 @@ interface ItemMenu {
 /** Menú principal. Las fases siguientes agregan acá Parcelas, Ciclos, Simulador, etc. */
 const MENU: ItemMenu[] = [
   { ruta: '/', texto: 'Inicio' },
+  { ruta: '/lotes', texto: 'Lotes' },
   { ruta: '/usuarios', texto: 'Usuarios', roles: ROLES_ADMINISTRACION },
   { ruta: '/auditoria', texto: 'Auditoría', roles: [ROLES.SuperAdministrador] },
   { ruta: '/perfil', texto: 'Mi perfil' },

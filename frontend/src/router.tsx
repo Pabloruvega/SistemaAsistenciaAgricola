@@ -12,7 +12,7 @@ import { RegistrarUsuarioPage } from '@/pages/RegistrarUsuarioPage'
 import { UsuariosPage } from '@/pages/UsuariosPage'
 import { AuditoriaPage } from '@/pages/AuditoriaPage'
 import { RestablecerContrasenaPage } from '@/pages/RestablecerContrasenaPage'
-import { ROLES, ROLES_ADMINISTRACION } from '@/types/usuario'
+import { ROLES, ROLES_ADMINISTRACION, ROLES_CREAN_LOTES } from '@/types/usuario'
 
 /**
  * Mapa de pantallas. Las rutas /activar-cuenta y /restablecer-contrasena deben coincidir con los
@@ -43,6 +43,16 @@ export const router = createBrowserRouter([
         children: [
           { path: '/', element: <InicioPage /> },
           { path: '/perfil', element: <PerfilPage /> },
+          // Pantallas con mapa: se descargan recién al entrar (Leaflet pesa; importa con mala señal en el campo)
+          { path: '/lotes', lazy: async () => ({ Component: (await import('@/pages/LotesPage')).LotesPage }) },
+          { path: '/lotes/:id', lazy: async () => ({ Component: (await import('@/pages/LoteDetallePage')).LoteDetallePage }) },
+          { path: '/lotes/:id/editar', lazy: async () => ({ Component: (await import('@/pages/EditorLotePage')).EditorLotePage }) },
+          {
+            element: <RutaProtegida roles={ROLES_CREAN_LOTES} />,
+            children: [
+              { path: '/lotes/nuevo', lazy: async () => ({ Component: (await import('@/pages/EditorLotePage')).EditorLotePage }) },
+            ],
+          },
           {
             element: <RutaProtegida roles={ROLES_ADMINISTRACION} />,
             children: [

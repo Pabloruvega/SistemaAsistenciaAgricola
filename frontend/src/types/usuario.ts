@@ -24,6 +24,9 @@ export const NOMBRE_VISIBLE_ROL: Record<Rol, string> = {
 /** Roles que se pueden asignar al registrar un usuario (RF01). El Super Administrador no se asigna. */
 export const ROLES_ASIGNABLES: Rol[] = [ROLES.Productor, ROLES.IngenieroAgronomo, ROLES.Administrador]
 
+/** RF05: crean lotes el Productor, el Ingeniero Agrónomo y el Super Administrador (PoliticaAccesoLote.PuedeCrear). */
+export const ROLES_CREAN_LOTES: Rol[] = [ROLES.Productor, ROLES.IngenieroAgronomo, ROLES.SuperAdministrador]
+
 /** Roles que pueden administrar usuarios (coincide con [Authorize] de UsuariosController). */
 export const ROLES_ADMINISTRACION: Rol[] = [ROLES.Administrador, ROLES.SuperAdministrador]
 
