@@ -1,6 +1,6 @@
 import { useState, type ComponentType } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
-import { CalendarDays, CloudSun, House, LogOut, Map as MapIcon, Menu, ShieldCheck, UserRound, Users, X } from 'lucide-react'
+import { Calculator, CalendarDays, CloudSun, House, LogOut, Map as MapIcon, Menu, ShieldCheck, UserRound, Users, X } from 'lucide-react'
 import { useAuth } from '@/auth/contextoAuth'
 import { BotonTema } from '@/components/BotonTema'
 import { Marca } from '@/components/Marca'
@@ -27,6 +27,7 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
     items: [
       { ruta: '/', texto: 'Inicio', icono: House },
       { ruta: '/lotes', texto: 'Lotes', icono: MapIcon },
+      { ruta: '/simulador', texto: 'Simulador de bordos', icono: Calculator },
       { ruta: '/ciclos', texto: 'Ciclos', icono: CalendarDays, pronto: true },
       { ruta: '/clima', texto: 'Clima y alertas', icono: CloudSun, pronto: true },
     ],
@@ -168,6 +169,10 @@ export function LayoutPrivado() {
             <NavLink to="/perfil" className={claseItem} onClick={() => setMasAbierto(false)}>
               <UserRound className="size-[18px]" aria-hidden="true" />
               Mi perfil
+            </NavLink>
+            <NavLink to="/simulador" className={claseItem} onClick={() => setMasAbierto(false)}>
+              <Calculator className="size-[18px]" aria-hidden="true" />
+              Simulador de bordos
             </NavLink>
             {administracion.map((item) => (
               <NavLink key={item.ruta} to={item.ruta} className={claseItem} onClick={() => setMasAbierto(false)}>

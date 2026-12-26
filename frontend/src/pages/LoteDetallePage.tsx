@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { EncabezadoPagina } from '@/components/EncabezadoPagina'
+import { TarjetaCiclo } from '@/components/cultivo/TarjetaCiclo'
 import { Aviso } from '@/components/Aviso'
 import { DialogoConfirmacion } from '@/components/DialogoConfirmacion'
 import { MapaLotes } from '@/components/mapa/MapaLotes'
@@ -84,7 +85,10 @@ export function LoteDetallePage() {
 
       <MapaLotes lotes={[lote]} alto="h-[50vh] min-h-[320px]" />
 
-      <Card className="max-w-xl">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <TarjetaCiclo loteId={lote.id} puedeEditarLote={lote.puedeEditar} />
+
+      <Card>
         <CardHeader>
           <CardTitle>Datos del lote</CardTitle>
         </CardHeader>
@@ -105,6 +109,7 @@ export function LoteDetallePage() {
           </dl>
         </CardContent>
       </Card>
+      </div>
 
       <DialogoConfirmacion
         abierto={confirmando}

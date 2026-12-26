@@ -43,6 +43,8 @@ export const router = createBrowserRouter([
           // Pantallas con mapa: se descargan recién al entrar (Leaflet pesa; importa con mala señal en el campo)
           { path: '/lotes', lazy: async () => ({ Component: (await import('@/pages/LotesPage')).LotesPage }) },
           { path: '/lotes/:id', lazy: async () => ({ Component: (await import('@/pages/LoteDetallePage')).LoteDetallePage }) },
+          { path: '/lotes/:id/ciclo', lazy: async () => ({ Component: (await import('@/pages/CicloPage')).CicloPage }) },
+          { path: '/simulador', lazy: async () => ({ Component: (await import('@/pages/SimuladorPage')).SimuladorPage }) },
           { path: '/lotes/:id/editar', lazy: async () => ({ Component: (await import('@/pages/EditorLotePage')).EditorLotePage }) },
           {
             element: <RutaProtegida roles={ROLES_CREAN_LOTES} />,
