@@ -48,6 +48,14 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<ILoteRepositorio, LoteRepositorio>();
         services.AddScoped<ICalculadoraSuperficie, CalculadoraSuperficiePostGis>();
 
+        // Georef (datos administrativos del lote): HttpClient tipado con URL base y tiempo de espera
+        var georef = configuration.GetSection(GeorefOptions.Seccion).Get<GeorefOptions>() ?? new GeorefOptions();
+        services.AddHttpClient<IGeorefService, GeorefService>(cliente =>
+        {
+            cliente.BaseAddress = new Uri(georef.UrlBase);
+            cliente.Timeout = TimeSpan.FromSeconds(georef.TimeoutSegundos);
+        });
+
         // 4. Servicios externos (contratos de Application/Contracts/Infrastructure)
         services.AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.Seccion))

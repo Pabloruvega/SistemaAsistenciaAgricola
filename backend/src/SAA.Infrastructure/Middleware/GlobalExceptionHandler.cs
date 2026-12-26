@@ -19,6 +19,7 @@ namespace SAA.Infrastructure.Middleware;
 ///   NotFoundException                      → 404 (va ANTES que DomainException porque hereda de ella)
 ///   ConflictoException                     → 409 (correo ya registrado)
 ///   DomainException                        → 422 (regla de negocio violada)
+///   ServicioExternoNoDisponibleException   → 503 (Georef o una API de clima no responde; C01, C08)
 ///   cualquier otra                         → 500 (mensaje genérico; el detalle queda solo en el log)
 /// </summary>
 public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
@@ -38,11 +39,12 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             NotFoundException ex => (StatusCodes.Status404NotFound, "Recurso no encontrado", ex.Message),
             ConflictoException ex => (StatusCodes.Status409Conflict, "El recurso ya existe", ex.Message),
             DomainException ex => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio no cumplida", ex.Message),
+            ServicioExternoNoDisponibleException ex => (StatusCodes.Status503ServiceUnavailable, "Servicio externo no disponible", ex.Message),
             _ => (StatusCodes.Status500InternalServerError, "Ocurrió un error inesperado", (string?)null)
         };
 
-        // Los errores esperados (4xx) se registran como advertencia; los inesperados, con el stacktrace completo
-        if (statusCode >= StatusCodes.Status500InternalServerError)
+        // Los errores esperados (4xx y 503 de servicios externos) se registran como advertencia; los inesperados, con el stacktrace completo
+        if (statusCode >= StatusCodes.Status500InternalServerError && statusCode != StatusCodes.Status503ServiceUnavailable)
             logger.LogError(exception, "Excepción no controlada: {Mensaje}", exception.Message);
         else
             logger.LogWarning("Solicitud rechazada ({Estado}): {Mensaje}", statusCode, exception.Message);

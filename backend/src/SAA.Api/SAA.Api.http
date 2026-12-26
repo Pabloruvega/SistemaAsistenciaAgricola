@@ -214,3 +214,13 @@ Content-Type: application/json
   "contrasena": "Campo2026",
   "rol": "Productor"
 }
+
+### ─────────── Georef (datos administrativos del lote) ───────────
+
+### Provincia, departamento y municipio de un punto (Pocito, San Juan)
+GET {{api}}/api/georef/ubicacion?lat=-31.65&lon=-68.58
+Authorization: Bearer {{tokenAdmin}}
+
+### Localidades de un departamento (usá el id de departamento que devolvió la consulta anterior)
+GET {{api}}/api/georef/localidades?departamentoId=70084
+Authorization: Bearer {{tokenAdmin}}

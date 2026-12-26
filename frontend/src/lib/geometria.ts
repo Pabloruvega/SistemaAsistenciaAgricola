@@ -71,3 +71,24 @@ function seIntersectan(p1: Punto, p2: Punto, q1: Punto, q2: Punto) {
 /** Formato argentino: 12,3456 ha */
 export const formatoHectareas = (ha: number, decimales = 2) =>
   `${ha.toLocaleString('es-AR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales })} ha`
+
+/**
+ * Centro del polígono (centroide de área), para preguntarle a Georef dónde está el lote.
+ * A diferencia del promedio de los vértices, no se corre hacia el lado que tiene más puntos.
+ */
+export function centroide(puntos: Punto[]): Punto | null {
+  if (puntos.length < 3) return null
+  let area = 0
+  let lat = 0
+  let lon = 0
+  for (let i = 0; i < puntos.length; i++) {
+    const a = puntos[i]
+    const b = puntos[(i + 1) % puntos.length]
+    const cruz = a.longitud * b.latitud - b.longitud * a.latitud
+    area += cruz
+    lon += (a.longitud + b.longitud) * cruz
+    lat += (a.latitud + b.latitud) * cruz
+  }
+  if (Math.abs(area) < 1e-15) return null
+  return { latitud: lat / (3 * area), longitud: lon / (3 * area) }
+}

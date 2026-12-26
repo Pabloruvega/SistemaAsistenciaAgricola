@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
+import { MapPin } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Aviso } from '@/components/Aviso'
@@ -6,16 +7,22 @@ import { CampoFormulario } from '@/components/CampoFormulario'
 import { MapaEditorLote } from '@/components/mapa/MapaEditorLote'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { useLocalidades, useUbicacionDesdeGeoref } from '@/hooks/useGeoref'
 import { interpretarError, type ErrorApi } from '@/lib/api'
 import { formatoHectareas, superficieHectareas, tieneLadosCruzados } from '@/lib/geometria'
 import { crearLote, editarLote, obtenerLote } from '@/services/lotesService'
-import type { Punto, Ubicacion } from '@/types/lote'
+import type { UbicacionGeoref } from '@/services/georefService'
+import { textoUbicacion, type Punto, type Ubicacion } from '@/types/lote'
 
 /**
  * RF05 / HU-05 (crear) y RF06 / HU-06 (editar) en una sola pantalla.
  * La superficie se muestra en tiempo real mientras se dibuja (cálculo aproximado en el navegador);
  * al guardar, el servidor la calcula con PostGIS y esa es la oficial.
  * Cancelar descarta los cambios: el lote queda como estaba (HU-06).
+ *
+ * Georef: al cerrar o cambiar el perímetro, provincia, departamento y municipio se completan solos.
+ * Si Georef no responde (C08), se avisa y se completan a mano.
  */
 export function EditorLotePage() {
   const { id } = useParams()
@@ -26,6 +33,7 @@ export function EditorLotePage() {
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [nombre, setNombre] = useState('')
   const [puntos, setPuntos] = useState<Punto[]>([])
+  const [puntosOriginales, setPuntosOriginales] = useState<Punto[]>([])
   const [ubicacion, setUbicacion] = useState<Ubicacion>({})
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<ErrorApi | null>(null)
@@ -40,6 +48,7 @@ export function EditorLotePage() {
         }
         setNombre(l.nombre)
         setPuntos(l.perimetro)
+        setPuntosOriginales(l.perimetro)
         setUbicacion(l.ubicacion)
       })
       .catch((err) => setErrorCarga(interpretarError(err).mensaje))
@@ -49,6 +58,23 @@ export function EditorLotePage() {
   const cruzado = tieneLadosCruzados(puntos)
   const hectareas = superficieHectareas(puntos)
   const faltanPuntos = puntos.length < 3
+
+  // En la edición solo se consulta Georef si el perímetro cambió (o si el lote no tenía ubicación)
+  const perimetroCambio = !esEdicion || JSON.stringify(puntos) !== JSON.stringify(puntosOriginales) || !ubicacion.provinciaNombre
+  const alObtenerUbicacion = useCallback((u: UbicacionGeoref) => {
+    setUbicacion((anterior) => ({
+      provinciaCodigo: u.provincia?.id ?? null,
+      provinciaNombre: u.provincia?.nombre ?? null,
+      departamentoCodigo: u.departamento?.id ?? null,
+      departamentoNombre: u.departamento?.nombre ?? null,
+      municipioNombre: u.municipio?.nombre ?? null,
+      // La localidad se conserva solo si el lote sigue en el mismo departamento
+      localidadNombre: anterior.departamentoCodigo === u.departamento?.id ? anterior.localidadNombre : null,
+    }))
+  }, [])
+  const estadoGeoref = useUbicacionDesdeGeoref(puntos, !faltanPuntos && !cruzado && perimetroCambio && !cargando, alObtenerUbicacion)
+  const localidades = useLocalidades(ubicacion.departamentoCodigo)
+  const idLocalidad = useId()
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault()
@@ -65,7 +91,14 @@ export function EditorLotePage() {
     }
   }
 
-  const cambiarUbicacion = (campo: keyof Ubicacion, valor: string) => setUbicacion((u) => ({ ...u, [campo]: valor }))
+  // Si se escribe a mano un nombre, su código oficial deja de corresponder y se borra
+  const cambiarUbicacion = (campo: keyof Ubicacion, valor: string) =>
+    setUbicacion((u) => ({
+      ...u,
+      [campo]: valor,
+      ...(campo === 'provinciaNombre' && { provinciaCodigo: null }),
+      ...(campo === 'departamentoNombre' && { departamentoCodigo: null }),
+    }))
   const volver = esEdicion ? `/lotes/${id}` : '/lotes'
 
   if (cargando) return <p className="text-sm text-muted-foreground">Cargando lote…</p>
@@ -113,6 +146,20 @@ export function EditorLotePage() {
                 </div>
               </div>
 
+              {!faltanPuntos && (
+                <div className="flex items-start gap-1.5 text-sm" aria-live="polite">
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className={textoUbicacion({ ubicacion }) ? '' : 'text-muted-foreground'}>
+                    {estadoGeoref === 'buscando' ? 'Buscando ubicación…' : textoUbicacion({ ubicacion }) || 'Sin ubicación'}
+                  </span>
+                </div>
+              )}
+              {estadoGeoref === 'error' && (
+                <Aviso tipo="info">
+                  No se pudo obtener la ubicación desde Georef. Podés completarla a mano en «Ubicación».
+                </Aviso>
+              )}
+
               {faltanPuntos && <Aviso tipo="info">Marcá al menos 3 puntos en el mapa para cerrar el perímetro.</Aviso>}
               {cruzado && (
                 <Aviso tipo="advertencia">
@@ -131,7 +178,7 @@ export function EditorLotePage() {
             </CardContent>
           </Card>
 
-          {/* C08: carga manual. En el próximo paso se completan solos desde Georef. */}
+          {/* Se completa sola desde Georef; queda editable para corregir o para cargar a mano si falla (C08) */}
           <Card>
             <CardContent>
               <details>
@@ -155,12 +202,35 @@ export function EditorLotePage() {
                     onChange={(e) => cambiarUbicacion('municipioNombre', e.target.value)}
                     maxLength={150}
                   />
-                  <CampoFormulario
-                    etiqueta="Localidad"
-                    value={ubicacion.localidadNombre ?? ''}
-                    onChange={(e) => cambiarUbicacion('localidadNombre', e.target.value)}
-                    maxLength={150}
-                  />
+                  {localidades && localidades.length > 0 ? (
+                    <div className="grid gap-1.5">
+                      <Label htmlFor={idLocalidad}>Localidad</Label>
+                      <select
+                        id={idLocalidad}
+                        value={ubicacion.localidadNombre ?? ''}
+                        onChange={(e) => cambiarUbicacion('localidadNombre', e.target.value)}
+                        className="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        <option value="">Sin especificar</option>
+                        {/* Si la localidad guardada no está en la lista (se cargó a mano), igual se muestra */}
+                        {ubicacion.localidadNombre && !localidades.some((l) => l.nombre === ubicacion.localidadNombre) && (
+                          <option value={ubicacion.localidadNombre}>{ubicacion.localidadNombre}</option>
+                        )}
+                        {localidades.map((l) => (
+                          <option key={l.id} value={l.nombre}>
+                            {l.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <CampoFormulario
+                      etiqueta="Localidad"
+                      value={ubicacion.localidadNombre ?? ''}
+                      onChange={(e) => cambiarUbicacion('localidadNombre', e.target.value)}
+                      maxLength={150}
+                    />
+                  )}
                 </div>
               </details>
             </CardContent>
