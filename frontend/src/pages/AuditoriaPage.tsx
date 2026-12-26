@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { ShieldAlert } from 'lucide-react'
+import { EncabezadoPagina } from '@/components/EncabezadoPagina'
+import { CLASE_SELECT } from '@/lib/textos'
 import { Aviso } from '@/components/Aviso'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -59,19 +61,20 @@ export function AuditoriaPage() {
 
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Auditoría</h1>
-        <p className="text-sm text-muted-foreground">Registro de las acciones críticas del sistema, del más reciente al más antiguo.</p>
-      </div>
+      <EncabezadoPagina
+        etiqueta="Administración"
+        titulo="Auditoría"
+        descripcion="Registro de las acciones críticas del sistema, del más reciente al más antiguo."
+      />
 
       <div className="flex flex-wrap items-end gap-4">
-        <div className="grid gap-1.5">
+        <div className="grid w-full gap-2 sm:w-72">
           <Label htmlFor={idAccion}>Acción</Label>
           <select
             id={idAccion}
             value={accion}
             onChange={(e) => cambiarAccion(e.target.value)}
-            className="h-8 rounded-lg border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className={CLASE_SELECT}
           >
             <option value="">Todas</option>
             {Object.entries(NOMBRE_ACCION).map(([valor, texto]) => (
@@ -81,13 +84,13 @@ export function AuditoriaPage() {
             ))}
           </select>
         </div>
-        <label htmlFor={idSeguridad} className="flex h-8 items-center gap-2 text-sm">
+        <label htmlFor={idSeguridad} className="flex min-h-12 items-center gap-2.5 text-sm">
           <input
             id={idSeguridad}
             type="checkbox"
             checked={soloSeguridad}
             onChange={(e) => cambiarSoloSeguridad(e.target.checked)}
-            className="size-4 accent-primary"
+            className="size-5 accent-primary"
           />
           Solo eventos de seguridad
         </label>
@@ -151,7 +154,7 @@ function FilaRegistro({ registro: r }: { registro: RegistroAuditoria }) {
       <td className="px-4 py-3">
         <span className="inline-flex items-center gap-1.5">
           {r.esEventoDeSeguridad && (
-            <ShieldAlert className="size-4 shrink-0 text-amber-600" aria-label="Evento de seguridad" />
+            <ShieldAlert className="size-4 shrink-0 text-advertencia-foreground" aria-label="Evento de seguridad" />
           )}
           {NOMBRE_ACCION[r.accion] ?? r.accion}
         </span>

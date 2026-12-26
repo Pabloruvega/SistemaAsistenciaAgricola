@@ -9,14 +9,14 @@ export function SelectorCapa({ capa, onCambiar }: { capa: CapaBase; onCambiar: (
     { valor: 'calles', texto: 'Calles' },
   ]
   return (
-    <div className="absolute right-2 top-2 z-[1000] flex overflow-hidden rounded-md border bg-background text-xs shadow-sm" role="group" aria-label="Mapa de fondo">
+    <div className="absolute top-3 right-3 z-[1000] flex gap-1 rounded-lg border bg-background p-1 text-[13px] shadow-md" role="group" aria-label="Mapa de fondo">
       {opciones.map((o) => (
         <button
           key={o.valor}
           type="button"
           onClick={() => onCambiar(o.valor)}
           aria-pressed={capa === o.valor}
-          className={cn('px-2.5 py-1.5 transition-colors', capa === o.valor ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}
+          className={cn('min-h-9 rounded-md px-3 font-semibold transition-colors', capa === o.valor ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted')}
         >
           {o.texto}
         </button>

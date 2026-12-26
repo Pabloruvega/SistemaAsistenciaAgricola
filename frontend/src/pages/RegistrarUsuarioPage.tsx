@@ -1,13 +1,13 @@
 import { useId, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { toast } from 'sonner'
+import { EncabezadoPagina } from '@/components/EncabezadoPagina'
 import { Aviso } from '@/components/Aviso'
 import { CampoFormulario } from '@/components/CampoFormulario'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { interpretarError, type ErrorApi } from '@/lib/api'
-import { AYUDA_CONTRASENA } from '@/lib/textos'
+import { AYUDA_CONTRASENA, CLASE_SELECT } from '@/lib/textos'
 import { registrarUsuario, type DatosNuevoUsuario } from '@/services/usuariosService'
 import { NOMBRE_VISIBLE_ROL, ROLES, ROLES_ASIGNABLES, type Rol } from '@/types/usuario'
 
@@ -45,12 +45,7 @@ export function RegistrarUsuarioPage() {
 
   return (
     <div className="grid gap-6">
-      <div>
-        <Link to="/usuarios" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-          ← Volver a usuarios
-        </Link>
-        <h1 className="text-2xl font-semibold">Registrar usuario</h1>
-      </div>
+      <EncabezadoPagina volver={{ a: '/usuarios', texto: 'Volver a usuarios' }} titulo="Registrar usuario" />
       <Card className="max-w-lg">
         <CardHeader>
           <CardTitle>Datos del nuevo usuario</CardTitle>
@@ -91,7 +86,7 @@ export function RegistrarUsuarioPage() {
               required
             />
 
-            <div className="grid gap-1.5">
+            <div className="grid gap-2">
               <Label htmlFor={idRol}>Rol</Label>
               {/* Select nativo con el mismo estilo que los campos de shadcn/ui */}
               <select
@@ -99,7 +94,7 @@ export function RegistrarUsuarioPage() {
                 value={datos.rol}
                 onChange={(e) => cambiar('rol', e.target.value as Rol)}
                 aria-invalid={error?.campos.rol ? true : undefined}
-                className="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
+                className={CLASE_SELECT}
               >
                 {ROLES_ASIGNABLES.map((rol) => (
                   <option key={rol} value={rol}>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { MapPinned, Plus } from 'lucide-react'
 import { useAuth } from '@/auth/contextoAuth'
+import { EncabezadoPagina } from '@/components/EncabezadoPagina'
 import { Aviso } from '@/components/Aviso'
 import { MapaLotes } from '@/components/mapa/MapaLotes'
 import { buttonVariants } from '@/components/ui/button'
@@ -30,21 +31,21 @@ export function LotesPage() {
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Lotes</h1>
-          {lotes && lotes.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              {lotes.length} {lotes.length === 1 ? 'lote' : 'lotes'} · {formatoHectareas(total)} en total
-            </p>
-          )}
-        </div>
-        {puedeCrear && (
-          <Link to="/lotes/nuevo" className={buttonVariants()}>
-            <Plus aria-hidden="true" /> Nuevo lote
-          </Link>
-        )}
-      </div>
+      <EncabezadoPagina
+        etiqueta={
+          lotes && lotes.length > 0
+            ? `${lotes.length} ${lotes.length === 1 ? 'lote' : 'lotes'} · ${formatoHectareas(total)} en total`
+            : 'Campo'
+        }
+        titulo="Lotes"
+        acciones={
+          puedeCrear && (
+            <Link to="/lotes/nuevo" className={buttonVariants()}>
+              <Plus aria-hidden="true" /> Nuevo lote
+            </Link>
+          )
+        }
+      />
 
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!lotes && !error && <p className="text-sm text-muted-foreground">Cargando lotes…</p>}

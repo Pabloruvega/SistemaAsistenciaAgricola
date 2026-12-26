@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/contextoAuth'
+import { EncabezadoPagina } from '@/components/EncabezadoPagina'
 import { Aviso } from '@/components/Aviso'
 import { CampoFormulario } from '@/components/CampoFormulario'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,7 @@ import { NOMBRE_VISIBLE_ROL } from '@/types/usuario'
 export function PerfilPage() {
   return (
     <div className="grid gap-6">
-      <h1 className="text-2xl font-semibold">Mi perfil</h1>
+      <EncabezadoPagina etiqueta="Cuenta" titulo="Mi perfil" />
       <div className="grid gap-6 md:grid-cols-2 md:items-start">
         <DatosPersonales />
         <CambioDeContrasena />

@@ -11,7 +11,7 @@ import type { Lote } from '@/types/lote'
 export function MapaLotes({ lotes, alElegir, alto = 'h-[45vh] min-h-[300px]' }: { lotes: Lote[]; alElegir?: (l: Lote) => void; alto?: string }) {
   const [capa, setCapa] = useState<CapaBase>(HAY_SATELITE ? 'satelite' : 'calles')
   return (
-    <div className={`relative overflow-hidden rounded-lg border ${alto}`}>
+    <div className={`relative overflow-hidden rounded-[14px] border ${alto}`}>
       <MapContainer center={CENTRO_INICIAL} zoom={ZOOM_INICIAL} maxZoom={19} className="h-full w-full">
         <CapaDeFondo capa={capa} />
         <EncuadrarLotes lotes={lotes} />

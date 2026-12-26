@@ -19,7 +19,7 @@ export function NoEncontradaPage() {
 function Mensaje({ titulo, texto }: { titulo: string; texto: string }) {
   return (
     <div className="mx-auto grid max-w-md gap-3 py-16 text-center">
-      <h1 className="text-xl font-semibold">{titulo}</h1>
+      <h1 className="titulo-pantalla text-[1.9rem] sm:text-[2.2rem]">{titulo}</h1>
       <p className="text-sm text-muted-foreground">{texto}</p>
       <Link to="/" className={buttonVariants({ variant: 'outline', className: 'justify-self-center' })}>
         Volver al inicio

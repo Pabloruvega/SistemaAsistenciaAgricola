@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/contextoAuth'
+import { EncabezadoPagina } from '@/components/EncabezadoPagina'
 import { Aviso } from '@/components/Aviso'
 import { CampoFormulario } from '@/components/CampoFormulario'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -45,13 +46,16 @@ export function UsuariosPage() {
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Usuarios</h1>
-        <Link to="/usuarios/nuevo" className={buttonVariants()}>
-          <UserPlus aria-hidden="true" />
-          Registrar usuario
-        </Link>
-      </div>
+      <EncabezadoPagina
+        etiqueta={usuarios ? `Administración · ${usuarios.length} ${usuarios.length === 1 ? 'usuario' : 'usuarios'}` : 'Administración'}
+        titulo="Usuarios"
+        acciones={
+          <Link to="/usuarios/nuevo" className={buttonVariants()}>
+            <UserPlus aria-hidden="true" />
+            Registrar usuario
+          </Link>
+        }
+      />
 
       {errorCarga && (
         <Aviso tipo="error">
@@ -128,9 +132,9 @@ function FilaUsuario({ usuario: u, esUsuarioActual, puedeEditar, editando, alEdi
         <td className="px-4 py-3">{NOMBRE_VISIBLE_ROL[u.rol] ?? u.rol}</td>
         <td className="px-4 py-3">
           {u.emailConfirmado ? (
-            <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-800">Activa</span>
+            <span className="rounded-full bg-exito px-2.5 py-0.5 text-xs font-semibold text-exito-foreground">Activa</span>
           ) : (
-            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">Sin activar</span>
+            <span className="rounded-full bg-advertencia px-2.5 py-0.5 text-xs font-semibold text-advertencia-foreground">Sin activar</span>
           )}
         </td>
         <td className="px-4 py-3 text-right">

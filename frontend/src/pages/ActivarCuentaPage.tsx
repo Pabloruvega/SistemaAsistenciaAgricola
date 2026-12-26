@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Aviso } from '@/components/Aviso'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { EncabezadoAcceso } from '@/components/EncabezadoAcceso'
 import { interpretarError } from '@/lib/api'
 import { activarCuenta } from '@/services/authService'
 
@@ -32,12 +32,9 @@ export function ActivarCuentaPage() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Activar cuenta</CardTitle>
-        <CardDescription>Último paso para empezar a usar el sistema.</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
+    <>
+      <EncabezadoAcceso etiqueta="Activar cuenta" titulo="Último paso." descripcion="Activá tu cuenta para empezar a usar el sistema." />
+      <div className="grid gap-4">
         {!token && (
           <Aviso tipo="error">
             El enlace no es válido: le falta el código de activación. Abrí el enlace completo que recibiste por correo.
@@ -65,7 +62,7 @@ export function ActivarCuentaPage() {
             </Link>
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </>
   )
 }

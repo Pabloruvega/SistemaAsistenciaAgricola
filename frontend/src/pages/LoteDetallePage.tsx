@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { EncabezadoPagina } from '@/components/EncabezadoPagina'
 import { Aviso } from '@/components/Aviso'
 import { DialogoConfirmacion } from '@/components/DialogoConfirmacion'
 import { MapaLotes } from '@/components/mapa/MapaLotes'
@@ -59,27 +60,27 @@ export function LoteDetallePage() {
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <Link to="/lotes" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-            ← Volver a lotes
-          </Link>
-          <h1 className="text-2xl font-semibold">{lote.nombre}</h1>
-          <p className="text-sm text-muted-foreground">{formatoHectareas(lote.superficieHectareas, 4)}</p>
-        </div>
-        <div className="flex gap-2">
-          {lote.puedeEditar && (
-            <Link to={`/lotes/${lote.id}/editar`} className={buttonVariants({ variant: 'outline' })}>
-              <Pencil aria-hidden="true" /> Editar
-            </Link>
-          )}
-          {lote.puedeEliminar && (
-            <Button variant="destructive" onClick={() => setConfirmando(true)}>
-              <Trash2 aria-hidden="true" /> Eliminar
-            </Button>
-          )}
-        </div>
-      </div>
+      <EncabezadoPagina
+        volver={{ a: '/lotes', texto: 'Volver a lotes' }}
+        titulo={lote.nombre}
+        descripcion={[formatoHectareas(lote.superficieHectareas, 4), ubicacion].filter(Boolean).join(' · ')}
+        acciones={
+          (lote.puedeEditar || lote.puedeEliminar) && (
+            <>
+              {lote.puedeEditar && (
+                <Link to={`/lotes/${lote.id}/editar`} className={buttonVariants({ variant: 'outline' })}>
+                  <Pencil aria-hidden="true" /> Editar
+                </Link>
+              )}
+              {lote.puedeEliminar && (
+                <Button variant="destructive" onClick={() => setConfirmando(true)}>
+                  <Trash2 aria-hidden="true" /> Eliminar
+                </Button>
+              )}
+            </>
+          )
+        }
+      />
 
       <MapaLotes lotes={[lote]} alto="h-[50vh] min-h-[320px]" />
 

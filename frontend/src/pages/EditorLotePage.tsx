@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
 import { MapPin } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { EncabezadoPagina } from '@/components/EncabezadoPagina'
+import { CLASE_SELECT } from '@/lib/textos'
 import { Aviso } from '@/components/Aviso'
 import { CampoFormulario } from '@/components/CampoFormulario'
 import { MapaEditorLote } from '@/components/mapa/MapaEditorLote'
@@ -114,12 +116,11 @@ export function EditorLotePage() {
 
   return (
     <form onSubmit={guardar} className="grid gap-6" noValidate>
-      <div>
-        <Link to={volver} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-          ← Cancelar
-        </Link>
-        <h1 className="text-2xl font-semibold">{esEdicion ? 'Editar lote' : 'Nuevo lote'}</h1>
-      </div>
+      <EncabezadoPagina
+        volver={{ a: volver, texto: 'Cancelar' }}
+        etiqueta={esEdicion ? 'Lotes / Editar' : 'Lotes / Nuevo'}
+        titulo={esEdicion ? 'Editar lote' : 'Nuevo lote'}
+      />
 
       {error && !error.campos.nombre && <Aviso tipo="error">{error.mensaje}</Aviso>}
 
@@ -209,7 +210,7 @@ export function EditorLotePage() {
                         id={idLocalidad}
                         value={ubicacion.localidadNombre ?? ''}
                         onChange={(e) => cambiarUbicacion('localidadNombre', e.target.value)}
-                        className="h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className={CLASE_SELECT}
                       >
                         <option value="">Sin especificar</option>
                         {/* Si la localidad guardada no está en la lista (se cargó a mano), igual se muestra */}

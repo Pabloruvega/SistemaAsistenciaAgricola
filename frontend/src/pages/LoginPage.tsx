@@ -4,7 +4,8 @@ import { useAuth } from '@/auth/contextoAuth'
 import { Aviso } from '@/components/Aviso'
 import { CampoFormulario } from '@/components/CampoFormulario'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ArrowRight, ShieldCheck } from 'lucide-react'
+import { EncabezadoAcceso } from '@/components/EncabezadoAcceso'
 import { interpretarError, type ErrorApi } from '@/lib/api'
 
 /** RF02 / HU-02: inicio de sesión con correo y contraseña. */
@@ -35,27 +36,25 @@ export function LoginPage() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Iniciar sesión</CardTitle>
-        <CardDescription>Ingresá con tu correo y contraseña.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={enviar} className="grid gap-4" noValidate>
-          {error && (
-            // 403 = cuenta sin activar: es una advertencia (el usuario puede resolverlo), no un error.
-            <Aviso tipo={error.estado === 403 ? 'advertencia' : 'error'}>{error.mensaje}</Aviso>
-          )}
+    <>
+      <EncabezadoAcceso etiqueta="Iniciar sesión" titulo="Qué bueno verte." descripcion="Ingresá con el correo que te dio el administrador." />
+      <form onSubmit={enviar} className="grid gap-5" noValidate>
+        {error && (
+          // 403 = cuenta sin activar: es una advertencia (el usuario puede resolverlo), no un error.
+          <Aviso tipo={error.estado === 403 ? 'advertencia' : 'error'}>{error.mensaje}</Aviso>
+        )}
 
-          <CampoFormulario
-            etiqueta="Correo electrónico"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            error={error?.campos.email}
-            required
-          />
+        <CampoFormulario
+          etiqueta="Correo electrónico"
+          type="email"
+          autoComplete="email"
+          placeholder="nombre@campo.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={error?.campos.email}
+          required
+        />
+        <div className="grid gap-2">
           <CampoFormulario
             etiqueta="Contraseña"
             type="password"
@@ -63,18 +62,25 @@ export function LoginPage() {
             value={contrasena}
             onChange={(e) => setContrasena(e.target.value)}
             error={error?.campos.contrasena}
+            mostrarOcultar
             required
           />
-
-          <Button type="submit" size="lg" disabled={enviando}>
-            {enviando ? 'Ingresando…' : 'Ingresar'}
-          </Button>
-
-          <Link to="/olvide-contrasena" className="text-center text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <Link to="/olvide-contrasena" className="justify-self-end py-1 text-sm font-semibold text-primary underline-offset-4 hover:underline">
             ¿Olvidaste tu contraseña?
           </Link>
-        </form>
-      </CardContent>
-    </Card>
+        </div>
+
+        <Button type="submit" size="lg" disabled={enviando}>
+          {enviando ? 'Ingresando…' : 'Ingresar'}
+          {!enviando && <ArrowRight aria-hidden="true" />}
+        </Button>
+
+        <p className="flex items-start gap-2.5 rounded-lg bg-muted px-3.5 py-3 text-[13px] leading-relaxed text-foreground/80">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Después de 5 intentos fallidos, la cuenta se bloquea 15 minutos.
+        </p>
+        <p className="text-center text-sm text-muted-foreground">¿Necesitás acceso? Contactá al administrador.</p>
+      </form>
+    </>
   )
 }

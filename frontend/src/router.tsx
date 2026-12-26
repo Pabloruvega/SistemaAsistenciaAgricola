@@ -8,9 +8,6 @@ import { LoginPage } from '@/pages/LoginPage'
 import { OlvideContrasenaPage } from '@/pages/OlvideContrasenaPage'
 import { NoEncontradaPage, SinPermisoPage } from '@/pages/PaginasDeError'
 import { PerfilPage } from '@/pages/PerfilPage'
-import { RegistrarUsuarioPage } from '@/pages/RegistrarUsuarioPage'
-import { UsuariosPage } from '@/pages/UsuariosPage'
-import { AuditoriaPage } from '@/pages/AuditoriaPage'
 import { RestablecerContrasenaPage } from '@/pages/RestablecerContrasenaPage'
 import { ROLES, ROLES_ADMINISTRACION, ROLES_CREAN_LOTES } from '@/types/usuario'
 
@@ -56,13 +53,14 @@ export const router = createBrowserRouter([
           {
             element: <RutaProtegida roles={ROLES_ADMINISTRACION} />,
             children: [
-              { path: '/usuarios', element: <UsuariosPage /> },
-              { path: '/usuarios/nuevo', element: <RegistrarUsuarioPage /> },
+              // Pantallas de administración: las usan pocos usuarios, se descargan recién al entrar
+              { path: '/usuarios', lazy: async () => ({ Component: (await import('@/pages/UsuariosPage')).UsuariosPage }) },
+              { path: '/usuarios/nuevo', lazy: async () => ({ Component: (await import('@/pages/RegistrarUsuarioPage')).RegistrarUsuarioPage }) },
             ],
           },
           {
             element: <RutaProtegida roles={[ROLES.SuperAdministrador]} />,
-            children: [{ path: '/auditoria', element: <AuditoriaPage /> }],
+            children: [{ path: '/auditoria', lazy: async () => ({ Component: (await import('@/pages/AuditoriaPage')).AuditoriaPage }) }],
           },
           { path: '/sin-permiso', element: <SinPermisoPage /> },
           { path: '*', element: <NoEncontradaPage /> },

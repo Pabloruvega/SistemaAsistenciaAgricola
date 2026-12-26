@@ -10,10 +10,10 @@ type Tipo = 'exito' | 'info' | 'advertencia' | 'error'
  * Los avisos que aparecen y desaparecen solos son los "toast" de sonner.
  */
 const estilos: Record<Tipo, { clase: string; Icono: typeof InfoIcon }> = {
-  exito: { clase: 'border-green-600/30 bg-green-50 text-green-900', Icono: CircleCheckIcon },
-  info: { clase: 'border-sky-600/30 bg-sky-50 text-sky-900', Icono: InfoIcon },
-  advertencia: { clase: 'border-amber-600/30 bg-amber-50 text-amber-900', Icono: TriangleAlertIcon },
-  error: { clase: 'border-destructive/30 bg-destructive/5 text-destructive', Icono: OctagonXIcon },
+  exito: { clase: 'border-exito-foreground/20 bg-exito text-exito-foreground', Icono: CircleCheckIcon },
+  info: { clase: 'border-border bg-muted text-foreground', Icono: InfoIcon },
+  advertencia: { clase: 'border-advertencia-foreground/20 bg-advertencia text-advertencia-foreground', Icono: TriangleAlertIcon },
+  error: { clase: 'border-destructive/25 bg-error-suave text-destructive', Icono: OctagonXIcon },
 }
 
 export function Aviso({ tipo, children, className }: { tipo: Tipo; children: ReactNode; className?: string }) {
@@ -21,7 +21,7 @@ export function Aviso({ tipo, children, className }: { tipo: Tipo; children: Rea
   return (
     <div
       role={tipo === 'error' || tipo === 'advertencia' ? 'alert' : 'status'}
-      className={cn('flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm', clase, className)}
+      className={cn('flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm leading-relaxed', clase, className)}
     >
       <Icono className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <div>{children}</div>

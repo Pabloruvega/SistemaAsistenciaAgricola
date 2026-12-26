@@ -73,7 +73,7 @@ export function MapaEditorLote({ puntos, onCambiar, invalido = false }: Props) {
         </Button>
       </div>
 
-      <div className="relative h-[60vh] min-h-[360px] overflow-hidden rounded-lg border">
+      <div className="relative h-[60vh] min-h-[360px] overflow-hidden rounded-[14px] border">
         <MapContainer center={CENTRO_INICIAL} zoom={ZOOM_INICIAL} maxZoom={19} className="h-full w-full" doubleClickZoom={false}>
           <CapaDeFondo capa={capa} />
           <Encuadrar puntos={puntosIniciales} />
@@ -107,7 +107,7 @@ export function MapaEditorLote({ puntos, onCambiar, invalido = false }: Props) {
         <SelectorCapa capa={capa} onCambiar={setCapa} />
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[13px] text-muted-foreground">
         Hacé clic en el mapa para marcar los vértices del lote, en orden. Arrastrá un punto para moverlo o tocalo para
         seleccionarlo y eliminarlo. El primer punto se ve en azul.
       </p>

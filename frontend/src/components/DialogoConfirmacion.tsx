@@ -35,14 +35,14 @@ export function DialogoConfirmacion({ abierto, titulo, children, textoConfirmar,
         e.preventDefault() // Escape: lo maneja React para mantener el estado sincronizado
         if (!procesando) onCancelar()
       }}
-      className="m-auto w-[min(92vw,28rem)] rounded-xl border bg-background p-0 text-foreground shadow-lg backdrop:bg-black/40"
+      className="m-auto w-[min(92vw,30rem)] rounded-2xl border bg-popover p-0 text-foreground shadow-xl backdrop:bg-black/50"
     >
-      <div className="grid gap-4 p-5">
+      <div className="grid gap-4 p-6">
         <h2 id={idTitulo} className="text-lg font-semibold">
           {titulo}
         </h2>
-        <div className="grid gap-2 text-sm text-muted-foreground">{children}</div>
-        <div className="flex justify-end gap-2">
+        <div className="grid gap-2 text-[15px] leading-relaxed text-foreground/80">{children}</div>
+        <div className="mt-1 flex flex-wrap justify-end gap-2.5">
           <Button type="button" variant="outline" onClick={onCancelar} disabled={procesando} autoFocus>
             Cancelar
           </Button>
