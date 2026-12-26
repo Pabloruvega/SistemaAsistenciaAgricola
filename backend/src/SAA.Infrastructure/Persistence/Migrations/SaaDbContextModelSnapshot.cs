@@ -261,6 +261,12 @@ namespace SAA.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("activo");
+
                     b.Property<int>("CicloVegetativoDias")
                         .HasColumnType("integer")
                         .HasColumnName("ciclo_vegetativo_dias");
@@ -288,11 +294,21 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("lineas_cinta_por_bordo");
 
+                    b.PrimitiveCollection<int[]>("MesesInicioValidos")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("meses_inicio_validos");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("nombre");
+
+                    b.Property<string>("NombreCientifico")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("nombre_cientifico");
 
                     b.Property<decimal?>("PesoMilSemillasG")
                         .HasPrecision(8, 3)
@@ -335,18 +351,69 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = 1,
+                            Activo = true,
                             CicloVegetativoDias = 120,
                             DistanciaEntreGoterosRecomendadaCm = 30m,
-                            DistanciaEntrePlantasRecomendadaCm = 30m,
+                            DistanciaEntrePlantasRecomendadaCm = 25m,
                             DistanciaEntreSurcosRecomendadaCm = 150m,
                             HilerasPorBordoRecomendadas = 1,
                             LineasCintaPorBordoRecomendadas = 1,
-                            Nombre = "Cultivo de ejemplo",
-                            PesoMilSemillasG = 4m,
-                            PoderGerminativoPct = 80m,
-                            RendimientoTipicoKgHa = 1000m,
+                            MesesInicioValidos = new[] { 9, 10, 11 },
+                            Nombre = "Tomate para industria",
+                            NombreCientifico = "Solanum lycopersicum",
+                            RendimientoTipicoKgHa = 89800m,
                             RiegoRecomendado = "Goteo",
-                            VariacionCicloDias = 10
+                            VariacionCicloDias = 7
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Activo = true,
+                            CicloVegetativoDias = 240,
+                            DistanciaEntrePlantasRecomendadaCm = 10m,
+                            DistanciaEntreSurcosRecomendadaCm = 80m,
+                            HilerasPorBordoRecomendadas = 4,
+                            MesesInicioValidos = new[] { 2, 3, 4, 5 },
+                            Nombre = "Cebolla",
+                            NombreCientifico = "Allium cepa",
+                            PesoMilSemillasG = 4m,
+                            PoderGerminativoPct = 85m,
+                            RendimientoTipicoKgHa = 38000m,
+                            RiegoRecomendado = "Surco",
+                            VariacionCicloDias = 20
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Activo = true,
+                            CicloVegetativoDias = 240,
+                            DistanciaEntrePlantasRecomendadaCm = 8m,
+                            DistanciaEntreSurcosRecomendadaCm = 50m,
+                            HilerasPorBordoRecomendadas = 1,
+                            MesesInicioValidos = new[] { 2, 3, 4 },
+                            Nombre = "Ajo",
+                            NombreCientifico = "Allium sativum",
+                            PesoMilSemillasG = 7000m,
+                            RendimientoTipicoKgHa = 11000m,
+                            RiegoRecomendado = "Surco",
+                            VariacionCicloDias = 15
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Activo = true,
+                            CicloVegetativoDias = 150,
+                            DistanciaEntrePlantasRecomendadaCm = 100m,
+                            DistanciaEntreSurcosRecomendadaCm = 250m,
+                            HilerasPorBordoRecomendadas = 1,
+                            MesesInicioValidos = new[] { 11 },
+                            Nombre = "Zapallo anco",
+                            NombreCientifico = "Cucurbita moschata",
+                            PesoMilSemillasG = 112m,
+                            PoderGerminativoPct = 80m,
+                            RendimientoTipicoKgHa = 26000m,
+                            RiegoRecomendado = "Surco",
+                            VariacionCicloDias = 15
                         });
                 });
 
@@ -449,6 +516,271 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SAA.Domain.Entities.VariedadCultivo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id_crop_variety");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("activo");
+
+                    b.Property<int?>("CicloVegetativoDias")
+                        .HasColumnType("integer")
+                        .HasColumnName("ciclo_vegetativo_dias");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("Obtentor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("obtentor");
+
+                    b.Property<decimal?>("RendimientoTipicoKgHa")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("rendimiento_tipico_kg_ha");
+
+                    b.Property<int>("TipoCultivoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo_cultivo_id");
+
+                    b.Property<int?>("VariacionCicloDias")
+                        .HasColumnType("integer")
+                        .HasColumnName("variacion_ciclo_dias");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TipoCultivoId", "Nombre")
+                        .IsUnique();
+
+                    b.ToTable("variedad_cultivo", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_variedad_cultivo_ciclo", "ciclo_vegetativo_dias IS NULL OR ciclo_vegetativo_dias > 0");
+
+                            t.HasCheckConstraint("ck_variedad_cultivo_rendimiento", "rendimiento_tipico_kg_ha IS NULL OR rendimiento_tipico_kg_ha > 0");
+
+                            t.HasCheckConstraint("ck_variedad_cultivo_variacion", "variacion_ciclo_dias IS NULL OR variacion_ciclo_dias >= 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Activo = true,
+                            CicloVegetativoDias = 115,
+                            Nombre = "HM 1892",
+                            Obtentor = "Harris Moran",
+                            RendimientoTipicoKgHa = 91400m,
+                            TipoCultivoId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Activo = true,
+                            CicloVegetativoDias = 113,
+                            Nombre = "HM 7883",
+                            Obtentor = "Harris Moran",
+                            TipoCultivoId = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Activo = true,
+                            CicloVegetativoDias = 117,
+                            Nombre = "ISI 23804",
+                            Obtentor = "ISI Sementi",
+                            TipoCultivoId = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Activo = true,
+                            CicloVegetativoDias = 112,
+                            Nombre = "H 1301",
+                            Obtentor = "Heinz",
+                            TipoCultivoId = 1
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Activo = true,
+                            Nombre = "Angaco INTA",
+                            Obtentor = "INTA EEA San Juan",
+                            TipoCultivoId = 2
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Activo = true,
+                            Nombre = "Navideña INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 2
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Activo = true,
+                            CicloVegetativoDias = 245,
+                            Nombre = "Valcatorce INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 2
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Activo = true,
+                            Nombre = "Tonada INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 2
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Activo = true,
+                            CicloVegetativoDias = 230,
+                            Nombre = "Morado INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 3
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Activo = true,
+                            Nombre = "Nieve INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            RendimientoTipicoKgHa = 14700m,
+                            TipoCultivoId = 3
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Activo = true,
+                            Nombre = "Unión",
+                            RendimientoTipicoKgHa = 14750m,
+                            TipoCultivoId = 3
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Activo = true,
+                            Nombre = "Killa INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 3
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Activo = true,
+                            Nombre = "Sureño INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 3
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Activo = true,
+                            Nombre = "Rubí INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 3
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Activo = true,
+                            Nombre = "Gran Fuego INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 3
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Activo = true,
+                            Nombre = "Castaño INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 3
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Activo = true,
+                            CicloVegetativoDias = 240,
+                            Nombre = "Aylin INTA",
+                            Obtentor = "INTA",
+                            TipoCultivoId = 3
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Activo = true,
+                            Nombre = "Frontera INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            RendimientoTipicoKgHa = 33013m,
+                            TipoCultivoId = 4
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Activo = true,
+                            Nombre = "Cokena INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            RendimientoTipicoKgHa = 28957m,
+                            TipoCultivoId = 4
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Activo = true,
+                            Nombre = "Dorado INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            RendimientoTipicoKgHa = 24015m,
+                            TipoCultivoId = 4
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Activo = true,
+                            Nombre = "Cuyano INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 4
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Activo = true,
+                            Nombre = "Paquito INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 4
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Activo = true,
+                            CicloVegetativoDias = 130,
+                            Nombre = "Coquena Argentum INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 4
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Activo = true,
+                            Nombre = "Aconcagua INTA",
+                            Obtentor = "INTA EEA La Consulta",
+                            TipoCultivoId = 4
+                        });
+                });
+
             modelBuilder.Entity("SAA.Domain.Entities.AccesoLote", b =>
                 {
                     b.HasOne("SAA.Domain.Entities.Lote", "Lote")
@@ -529,6 +861,15 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Rol");
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.VariedadCultivo", b =>
+                {
+                    b.HasOne("SAA.Domain.Entities.TipoCultivo", null)
+                        .WithMany()
+                        .HasForeignKey("TipoCultivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SAA.Domain.Entities.Lote", b =>

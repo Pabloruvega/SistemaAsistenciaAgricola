@@ -224,3 +224,7 @@ Authorization: Bearer {{tokenAdmin}}
 ### Localidades de un departamento (usá el id de departamento que devolvió la consulta anterior)
 GET {{api}}/api/georef/localidades?departamentoId=70084
 Authorization: Bearer {{tokenAdmin}}
+
+### Catálogo de cultivos y variedades (Fase 3)
+GET {{api}}/api/cultivos
+Authorization: Bearer {{tokenProductor}}

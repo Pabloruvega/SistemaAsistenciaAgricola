@@ -12,6 +12,7 @@ namespace SAA.Infrastructure.Persistence;
 public class SaaDbContext(DbContextOptions<SaaDbContext> options) : DbContext(options), IUnitOfWork
 {
     public DbSet<TipoCultivo> TiposCultivo => Set<TipoCultivo>();
+    public DbSet<VariedadCultivo> VariedadesCultivo => Set<VariedadCultivo>();
     public DbSet<Rol> Roles => Set<Rol>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<TokenUsuario> TokensUsuario => Set<TokenUsuario>();
