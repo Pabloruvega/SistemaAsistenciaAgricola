@@ -228,3 +228,40 @@ Authorization: Bearer {{tokenAdmin}}
 ### Catálogo de cultivos y variedades (Fase 3)
 GET {{api}}/api/cultivos
 Authorization: Bearer {{tokenProductor}}
+
+### Ciclo productivo del lote 1 (Fase 3). 204 si todavía no tiene.
+GET {{api}}/api/lotes/1/ciclo
+Authorization: Bearer {{tokenProductor}}
+
+### Planificar el ciclo: marco y riego se precargan con los recomendados del cultivo
+POST {{api}}/api/lotes/1/ciclo
+Authorization: Bearer {{tokenProductor}}
+Content-Type: application/json
+
+{
+  "tipoCultivoId": 1,
+  "variedadCultivoId": 1,
+  "modalidad": "Trasplante",
+  "mesEstimadoInicio": 10
+}
+
+### Modificar la configuración (se envían todos los valores)
+PUT {{api}}/api/lotes/1/ciclo/configuracion
+Authorization: Bearer {{tokenProductor}}
+Content-Type: application/json
+
+{
+  "tipoCultivoId": 1,
+  "variedadCultivoId": 1,
+  "modalidad": "Trasplante",
+  "mesEstimadoInicio": 10,
+  "marco": { "distanciaEntreSurcosCm": 150, "distanciaEntrePlantasCm": 30, "hilerasPorBordo": 1, "lineasCintaPorBordo": 1 },
+  "riego": "Goteo"
+}
+
+### Registrar la siembra o el trasplante: pasa a EnCurso y estima la cosecha
+POST {{api}}/api/lotes/1/ciclo/inicio
+Authorization: Bearer {{tokenProductor}}
+Content-Type: application/json
+
+{ "fechaSiembra": "2026-10-15" }

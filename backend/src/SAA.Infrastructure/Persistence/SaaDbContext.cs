@@ -19,6 +19,8 @@ public class SaaDbContext(DbContextOptions<SaaDbContext> options) : DbContext(op
     public DbSet<RegistroAuditoria> RegistrosAuditoria => Set<RegistroAuditoria>();
     public DbSet<Lote> Lotes => Set<Lote>();
     public DbSet<AccesoLote> AccesosLote => Set<AccesoLote>();
+    public DbSet<CicloProductivo> CiclosProductivos => Set<CicloProductivo>();
+    public DbSet<ConfiguracionCultivo> ConfiguracionesCultivo => Set<ConfiguracionCultivo>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

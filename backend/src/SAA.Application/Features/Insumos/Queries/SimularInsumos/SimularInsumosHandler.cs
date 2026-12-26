@@ -35,18 +35,9 @@ public sealed class SimularInsumosHandler(ITipoCultivoRepositorio tiposCultivo)
             query.SuperficieHa, marco, query.Riego, query.Modalidad,
             cultivo.PesoMilSemillasG, cultivo.PoderGerminativoPct);
 
-        // 4. Advertencias y recomendaciones para el usuario (RF10)
-        var advertencias = new List<string>();
-
-        if (query.Riego != cultivo.RiegoRecomendado)
-            advertencias.Add($"El riego recomendado para {cultivo.Nombre} es por {Describir(cultivo.RiegoRecomendado)}.");
-
-        if (query.Modalidad == ModalidadSiembra.SiembraDirecta && !cultivo.PermiteCalcularKgSemilla)
-            advertencias.Add("Faltan el peso de mil semillas o el poder germinativo del cultivo: no se pueden calcular los kg de semilla.");
-
-        string? recomendacionCinta = null;
-        if (query.Riego == TipoRiego.Goteo && cultivo.DistanciaEntreGoterosRecomendadaCm is { } goteros)
-            recomendacionCinta = $"Cinta con goteros cada {goteros:0.##} cm";
+        // 4. Advertencias y recomendación de cinta (RF10): las mismas que en la configuración del ciclo
+        var advertencias = RecomendacionesCultivo.Advertencias(cultivo, query.Riego, query.Modalidad);
+        var recomendacionCinta = RecomendacionesCultivo.RecomendarCinta(cultivo, query.Riego);
 
         // 5. Retornar un DTO, nunca tipos del dominio
         return new SimularInsumosResponse(
@@ -62,11 +53,4 @@ public sealed class SimularInsumosHandler(ITipoCultivoRepositorio tiposCultivo)
             recomendacionCinta,
             advertencias);
     }
-
-    private static string Describir(TipoRiego riego) => riego switch
-    {
-        TipoRiego.Goteo => "goteo",
-        TipoRiego.Surco => "surco",
-        _ => riego.ToString()
-    };
 }

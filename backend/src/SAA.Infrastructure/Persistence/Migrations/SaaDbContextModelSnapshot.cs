@@ -23,7 +23,8 @@ namespace SAA.Infrastructure.Persistence.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "access_level", new[] { "asesor", "lectura", "propietario" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "audit_action", new[] { "contrasena_cambiada", "contrasena_restablecida", "cuenta_activada", "cuenta_bloqueada", "email_cambiado", "inicio_sesion_exitoso", "inicio_sesion_fallido", "lote_creado", "lote_editado", "lote_eliminado", "perfil_actualizado", "recuperacion_solicitada", "super_administrador_inicial_creado", "usuario_registrado" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "audit_action", new[] { "ciclo_iniciado", "ciclo_planificado", "configuracion_cultivo_modificada", "contrasena_cambiada", "contrasena_restablecida", "cuenta_activada", "cuenta_bloqueada", "email_cambiado", "inicio_sesion_exitoso", "inicio_sesion_fallido", "lote_creado", "lote_editado", "lote_eliminado", "perfil_actualizado", "recuperacion_solicitada", "super_administrador_inicial_creado", "usuario_registrado" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "cycle_status", new[] { "cosechado", "en_curso", "planificado" });
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
@@ -71,6 +72,145 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         .HasFilter("revoked_at IS NULL");
 
                     b.ToTable("acceso_lote", (string)null);
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.CicloProductivo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id_production_cycle");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("CreadoPorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("created_by");
+
+                    b.Property<EstadoCiclo>("Estado")
+                        .HasColumnType("cycle_status")
+                        .HasColumnName("status");
+
+                    b.Property<DateOnly?>("FechaEstimadaCosecha")
+                        .HasColumnType("date")
+                        .HasColumnName("estimated_harvest_date");
+
+                    b.Property<DateOnly?>("FechaSiembra")
+                        .HasColumnType("date")
+                        .HasColumnName("sowing_date");
+
+                    b.Property<int>("LoteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("lot_id");
+
+                    b.Property<decimal?>("RendimientoProyectadoKg")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("projected_yield_kg");
+
+                    b.Property<int?>("VariacionCosechaDias")
+                        .HasColumnType("integer")
+                        .HasColumnName("harvest_variation_days");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreadoPorId");
+
+                    b.HasIndex("LoteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_ciclo_productivo_lote_activo")
+                        .HasFilter("status <> 'cosechado'");
+
+                    b.ToTable("ciclo_productivo", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ciclo_productivo_rendimiento", "projected_yield_kg IS NULL OR projected_yield_kg >= 0");
+
+                            t.HasCheckConstraint("ck_ciclo_productivo_variacion", "harvest_variation_days IS NULL OR harvest_variation_days >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.ConfiguracionCultivo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id_crop_configuration");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CicloId")
+                        .HasColumnType("integer")
+                        .HasColumnName("cycle_id");
+
+                    b.Property<decimal>("DistanciaEntrePlantasCm")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("plant_spacing_cm");
+
+                    b.Property<decimal>("DistanciaEntreSurcosCm")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("row_spacing_cm");
+
+                    b.Property<int>("HilerasPorBordo")
+                        .HasColumnType("integer")
+                        .HasColumnName("rows_per_bed");
+
+                    b.Property<int>("LineasCintaPorBordo")
+                        .HasColumnType("integer")
+                        .HasColumnName("drip_lines_per_bed");
+
+                    b.Property<int>("MesEstimadoInicio")
+                        .HasColumnType("integer")
+                        .HasColumnName("estimated_start_month");
+
+                    b.Property<string>("Modalidad")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("sowing_mode");
+
+                    b.Property<string>("Riego")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("irrigation_type");
+
+                    b.Property<int>("TipoCultivoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tipo_cultivo_id");
+
+                    b.Property<int?>("VariedadCultivoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("variedad_cultivo_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CicloId")
+                        .IsUnique();
+
+                    b.HasIndex("TipoCultivoId");
+
+                    b.HasIndex("VariedadCultivoId");
+
+                    b.ToTable("configuracion_cultivo", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_configuracion_cultivo_cinta", "drip_lines_per_bed BETWEEN 0 AND 2");
+
+                            t.HasCheckConstraint("ck_configuracion_cultivo_distancias", "row_spacing_cm > 0 AND plant_spacing_cm > 0");
+
+                            t.HasCheckConstraint("ck_configuracion_cultivo_hileras", "rows_per_bed >= 1");
+
+                            t.HasCheckConstraint("ck_configuracion_cultivo_mes", "estimated_start_month BETWEEN 1 AND 12");
+                        });
                 });
 
             modelBuilder.Entity("SAA.Domain.Entities.Lote", b =>
@@ -806,6 +946,41 @@ namespace SAA.Infrastructure.Persistence.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("SAA.Domain.Entities.CicloProductivo", b =>
+                {
+                    b.HasOne("SAA.Domain.Entities.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SAA.Domain.Entities.Lote", null)
+                        .WithMany()
+                        .HasForeignKey("LoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.ConfiguracionCultivo", b =>
+                {
+                    b.HasOne("SAA.Domain.Entities.CicloProductivo", null)
+                        .WithOne("Configuracion")
+                        .HasForeignKey("SAA.Domain.Entities.ConfiguracionCultivo", "CicloId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SAA.Domain.Entities.TipoCultivo", null)
+                        .WithMany()
+                        .HasForeignKey("TipoCultivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SAA.Domain.Entities.VariedadCultivo", null)
+                        .WithMany()
+                        .HasForeignKey("VariedadCultivoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("SAA.Domain.Entities.RegistroAuditoria", b =>
                 {
                     b.HasOne("SAA.Domain.Entities.Usuario", "Usuario")
@@ -869,6 +1044,12 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TipoCultivoId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.CicloProductivo", b =>
+                {
+                    b.Navigation("Configuracion")
                         .IsRequired();
                 });
 

@@ -27,4 +27,9 @@ public enum AccionAuditoria
     LoteCreado,
     LoteEditado,
     LoteEliminado,
+
+    // ---------- Ciclo productivo (fase 3) ----------
+    CicloPlanificado,
+    ConfiguracionCultivoModificada,
+    CicloIniciado,
 }
