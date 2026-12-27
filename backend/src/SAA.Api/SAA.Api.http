@@ -265,3 +265,7 @@ Authorization: Bearer {{tokenProductor}}
 Content-Type: application/json
 
 { "fechaSiembra": "2026-10-15" }
+
+### Pronóstico del lote 1 y riesgos según el cultivo de su ciclo (Fase 4). dias: 1 a 5
+GET {{api}}/api/lotes/1/pronostico?dias=3
+Authorization: Bearer {{tokenProductor}}

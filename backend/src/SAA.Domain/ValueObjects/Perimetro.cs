@@ -55,6 +55,14 @@ public sealed class Perimetro : ValueObject
         Crear(puntos.Select(p => Coordenada.Crear(p.Latitud, p.Longitud)));
 
     /// <summary>
+    /// Punto representativo del lote para pedir el pronóstico (Fase 4): el promedio de los vértices.
+    /// Para un lote agrícola (cientos de metros) la diferencia con el centroide exacto es despreciable
+    /// frente a la resolución de los modelos meteorológicos (kilómetros).
+    /// </summary>
+    public Coordenada Centro() =>
+        Coordenada.Crear(_vertices.Average(v => v.Latitud), _vertices.Average(v => v.Longitud));
+
+    /// <summary>
     /// Fórmula del área de Gauss (shoelace) sobre grados: sirve SOLO para detectar puntos alineados.
     /// La superficie real en hectáreas la calcula PostGIS con ST_Area sobre geography (RNF03).
     /// </summary>

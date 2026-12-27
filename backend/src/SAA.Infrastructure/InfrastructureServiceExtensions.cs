@@ -9,6 +9,7 @@ using SAA.Infrastructure.Middleware;
 using SAA.Infrastructure.Persistence;
 using SAA.Infrastructure.Repositories;
 using SAA.Infrastructure.Services;
+using SAA.Infrastructure.Services.Clima;
 
 namespace SAA.Infrastructure;
 
@@ -57,6 +58,29 @@ public static class InfrastructureServiceExtensions
             cliente.BaseAddress = new Uri(georef.UrlBase);
             cliente.Timeout = TimeSpan.FromSeconds(georef.TimeoutSegundos);
         });
+
+        // Pronóstico del tiempo (Fase 4, RNF20): Open-Meteo y, si hay clave, OpenWeatherMap de respaldo.
+        // El orden de registro de los IProveedorPronostico es el orden en que se prueban.
+        var openMeteo = configuration.GetSection(OpenMeteoOptions.Seccion).Get<OpenMeteoOptions>() ?? new OpenMeteoOptions();
+        services.AddHttpClient<OpenMeteoProveedor>(cliente =>
+        {
+            cliente.BaseAddress = new Uri(openMeteo.UrlBase);
+            cliente.Timeout = TimeSpan.FromSeconds(openMeteo.TimeoutSegundos);
+        });
+        services.AddTransient<IProveedorPronostico>(sp => sp.GetRequiredService<OpenMeteoProveedor>());
+
+        services.AddOptions<OpenWeatherMapOptions>().Bind(configuration.GetSection(OpenWeatherMapOptions.Seccion));
+        var owm = configuration.GetSection(OpenWeatherMapOptions.Seccion).Get<OpenWeatherMapOptions>() ?? new OpenWeatherMapOptions();
+        if (owm.EstaConfigurado)
+        {
+            services.AddHttpClient<OpenWeatherMapProveedor>(cliente =>
+            {
+                cliente.BaseAddress = new Uri(owm.UrlBase);
+                cliente.Timeout = TimeSpan.FromSeconds(owm.TimeoutSegundos);
+            });
+            services.AddTransient<IProveedorPronostico>(sp => sp.GetRequiredService<OpenWeatherMapProveedor>());
+        }
+        services.AddScoped<IServicioPronostico, PronosticoConRespaldo>();
 
         // 4. Servicios externos (contratos de Application/Contracts/Infrastructure)
         services.AddOptions<JwtOptions>()
