@@ -24,7 +24,7 @@ public class PronosticoLoteTests
             PuntoPedido = punto;
             var hoy = new DateOnly(2026, 10, 1);
             return Task.FromResult(new PronosticoObtenido("Open-Meteo",
-                [new PronosticoDiario(hoy, 2.5m, 20), new PronosticoDiario(hoy.AddDays(1), 8, 36), new PronosticoDiario(hoy.AddDays(2), 10, 25)]));
+                [new PronosticoDiario(hoy, 2.5m, 20), new PronosticoDiario(hoy.AddDays(1), 8, 36), new PronosticoDiario(hoy.AddDays(2), 10, 25, 35, 20)]));
         }
     }
 
@@ -68,13 +68,16 @@ public class PronosticoLoteTests
             .Handle(new ObtenerPronosticoLoteQuery(usuario, rol, _lote.Id), default);
 
     [Fact]
-    public async Task Sin_ciclo_devuelve_el_pronostico_sin_riesgos()
+    public async Task Sin_ciclo_evalua_solo_lluvia_y_viento()
     {
         var r = await Consultar();
         Assert.Equal("Open-Meteo", r.Proveedor);
         Assert.Equal(3, r.Dias.Count);
+        Assert.Equal(35m, r.Dias[2].PrecipitacionMm);
         Assert.Null(r.Cultivo);
-        Assert.Empty(r.Riesgos);
+        Assert.Equal(TipoEventoClimatico.LluviaIntensa, Assert.Single(r.Riesgos).Evento);
+        Assert.Equal(30m, r.UmbralLluviaMm);
+        Assert.Equal(60m, r.UmbralVientoKmh);
         Assert.True(Math.Abs(_pronostico.PuntoPedido!.Latitud - -31.51) < 1e-9); // centro del lote
     }
 
@@ -84,9 +87,10 @@ public class PronosticoLoteTests
         _ciclos.Activo = CicloProductivo.Planificar(_lote, _tomate, null, ModalidadSiembra.Trasplante, 10, null, null, Productor, Reloj.Inicio);
         var r = await Consultar();
         Assert.Equal("Tomate para industria", r.Cultivo);
-        Assert.Equal(2, r.Riesgos.Count);
+        Assert.Equal(3, r.Riesgos.Count);
         Assert.Equal(TipoEventoClimatico.Helada, r.Riesgos[0].Evento);
         Assert.Equal(TipoEventoClimatico.CalorExtremo, r.Riesgos[1].Evento);
+        Assert.Equal(TipoEventoClimatico.LluviaIntensa, r.Riesgos[2].Evento);
     }
 
     [Fact]

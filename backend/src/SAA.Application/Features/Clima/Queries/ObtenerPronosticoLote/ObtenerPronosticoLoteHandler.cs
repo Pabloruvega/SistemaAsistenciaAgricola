@@ -5,12 +5,13 @@ using SAA.Domain.Exceptions;
 using SAA.Domain.Interfaces;
 using SAA.Domain.Policies;
 using SAA.Domain.Services;
+using SAA.Domain.ValueObjects;
 
 namespace SAA.Application.Features.Clima.Queries.ObtenerPronosticoLote;
 
 /// <summary>
 /// Orquesta: permisos (404 si no puede ver el lote) → centro del lote → pronóstico (503 si no hay proveedor)
-/// → umbrales del cultivo del ciclo activo → riesgos (dominio).
+/// → umbrales del cultivo del ciclo activo y umbrales generales → riesgos (dominio).
 /// </summary>
 public sealed class ObtenerPronosticoLoteHandler(
     ILoteRepositorio lotes,
@@ -33,17 +34,20 @@ public sealed class ObtenerPronosticoLoteHandler(
         if (ciclo is not null)
             cultivo = await catalogo.ObtenerPorIdAsync(ciclo.Configuracion.TipoCultivoId, ct);
 
-        IReadOnlyList<RiesgoClimatico> riesgos = cultivo is null ? [] : EvaluadorRiesgoClimatico.Evaluar(cultivo, obtenido.Dias);
+        var generales = UmbralesGenerales.Provisorios;
+        var riesgos = EvaluadorRiesgoClimatico.Evaluar(cultivo, obtenido.Dias, generales);
 
         return new PronosticoLoteDto(
             lote.Id,
             centro.Latitud,
             centro.Longitud,
             obtenido.Proveedor,
-            obtenido.Dias.Select(d => new DiaPronosticoDto(d.Fecha, d.MinimaC, d.MaximaC)).ToList(),
+            obtenido.Dias.Select(d => new DiaPronosticoDto(d.Fecha, d.MinimaC, d.MaximaC, d.PrecipitacionMm, d.RafagaMaximaKmh)).ToList(),
             cultivo?.Nombre,
             cultivo?.UmbralHeladaC,
             cultivo?.UmbralCalorC,
-            riesgos.Select(r => new RiesgoDto(r.Evento, r.Fecha, r.ValorPronosticadoC, r.UmbralC)).ToList());
+            generales.LluviaIntensaMm,
+            generales.VientoFuerteKmh,
+            riesgos.Select(r => new RiesgoDto(r.Evento, r.Fecha, r.ValorPronosticado, r.Umbral)).ToList());
     }
 }
