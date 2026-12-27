@@ -471,6 +471,16 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("riego_recomendado");
 
+                    b.Property<decimal?>("UmbralCalorC")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)")
+                        .HasColumnName("umbral_calor_c");
+
+                    b.Property<decimal?>("UmbralHeladaC")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)")
+                        .HasColumnName("umbral_helada_c");
+
                     b.Property<int>("VariacionCicloDias")
                         .HasColumnType("integer")
                         .HasColumnName("variacion_ciclo_dias");
@@ -485,6 +495,8 @@ namespace SAA.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_tipo_cultivo_peso_mil_semillas", "peso_mil_semillas_g IS NULL OR peso_mil_semillas_g > 0");
 
                             t.HasCheckConstraint("ck_tipo_cultivo_poder_germinativo", "poder_germinativo_pct IS NULL OR (poder_germinativo_pct > 0 AND poder_germinativo_pct <= 100)");
+
+                            t.HasCheckConstraint("ck_tipo_cultivo_umbrales", "umbral_helada_c IS NULL OR umbral_calor_c IS NULL OR umbral_helada_c < umbral_calor_c");
                         });
 
                     b.HasData(
@@ -503,6 +515,8 @@ namespace SAA.Infrastructure.Persistence.Migrations
                             NombreCientifico = "Solanum lycopersicum",
                             RendimientoTipicoKgHa = 89800m,
                             RiegoRecomendado = "Goteo",
+                            UmbralCalorC = 35m,
+                            UmbralHeladaC = 3m,
                             VariacionCicloDias = 7
                         },
                         new
@@ -520,6 +534,7 @@ namespace SAA.Infrastructure.Persistence.Migrations
                             PoderGerminativoPct = 85m,
                             RendimientoTipicoKgHa = 38000m,
                             RiegoRecomendado = "Surco",
+                            UmbralCalorC = 30m,
                             VariacionCicloDias = 20
                         },
                         new
@@ -553,6 +568,8 @@ namespace SAA.Infrastructure.Persistence.Migrations
                             PoderGerminativoPct = 80m,
                             RendimientoTipicoKgHa = 26000m,
                             RiegoRecomendado = "Surco",
+                            UmbralCalorC = 35m,
+                            UmbralHeladaC = 3m,
                             VariacionCicloDias = 15
                         });
                 });

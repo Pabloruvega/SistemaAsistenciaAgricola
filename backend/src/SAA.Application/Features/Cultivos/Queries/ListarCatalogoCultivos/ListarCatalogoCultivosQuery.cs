@@ -26,7 +26,9 @@ public sealed record TipoCultivoDto(
     decimal? PoderGerminativoPct,
     decimal RendimientoTipicoKgHa,
     IReadOnlyList<int> MesesInicioValidos,
-    IReadOnlyList<VariedadCultivoDto> Variedades);
+    IReadOnlyList<VariedadCultivoDto> Variedades,
+    decimal? UmbralHeladaC = null,
+    decimal? UmbralCalorC = null);
 
 /// <summary>
 /// Variedad con sus valores ya resueltos: si la variedad no tiene un dato propio, se informa el del cultivo.

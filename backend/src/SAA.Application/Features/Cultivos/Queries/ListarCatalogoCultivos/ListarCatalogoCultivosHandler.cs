@@ -51,5 +51,7 @@ public sealed class ListarCatalogoCultivosHandler(ITipoCultivoRepositorio reposi
                 v.VariacionEfectivaDias(c),
                 v.RendimientoEfectivoKgHa(c),
                 v.RendimientoTipicoKgHa is not null))
-            .ToList());
+            .ToList(),
+        c.UmbralHeladaC,
+        c.UmbralCalorC);
 }

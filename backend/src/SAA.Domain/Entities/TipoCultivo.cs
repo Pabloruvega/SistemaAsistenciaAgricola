@@ -48,7 +48,16 @@ public class TipoCultivo : BaseEntity
     /// <summary>Un cultivo inactivo deja de ofrecerse, pero se conserva para los ciclos que ya lo usan.</summary>
     public bool Activo { get; private set; } = true;
 
-    // Fase 4: aquí se agregarán los umbrales de sensibilidad climática (helada, calor, temperaturas óptimas)
+    // Sensibilidad climática (Fase 4, RF12). Se comparan con el pronóstico de cada lote.
+    /// <summary>
+    /// Riesgo de helada cuando la mínima del aire pronosticada (a 2 m) es menor o igual a este valor, en °C.
+    /// Nulo = el cultivo no tiene umbral propio (por ejemplo, porque tolera heladas y no hay un valor con fuente):
+    /// sus lotes reciben solo las alertas oficiales del SMN.
+    /// </summary>
+    public decimal? UmbralHeladaC { get; private set; }
+
+    /// <summary>Riesgo de calor extremo cuando la máxima pronosticada es mayor o igual a este valor, en °C. Nulo = sin umbral.</summary>
+    public decimal? UmbralCalorC { get; private set; }
 
     private TipoCultivo() { } // requerido por EF Core
 
@@ -110,6 +119,22 @@ public class TipoCultivo : BaseEntity
     /// <summary>Indica si el cultivo se puede iniciar en ese mes. Sin meses cargados, cualquier mes es válido.</summary>
     public bool EsMesDeInicioValido(int mes) =>
         mes is >= 1 and <= 12 && (MesesInicioValidos.Length == 0 || MesesInicioValidos.Contains(mes));
+
+    /// <summary>
+    /// Define los umbrales de helada y calor (los carga el seed o el Super Administrador).
+    /// Cualquiera de los dos puede quedar nulo: entonces no se evalúa ese riesgo para el cultivo.
+    /// </summary>
+    public void DefinirSensibilidadClimatica(decimal? umbralHeladaC, decimal? umbralCalorC)
+    {
+        if (umbralHeladaC is < -30 or > 15)
+            throw new DomainRuleException("El umbral de helada debe estar entre -30 y 15 °C.");
+        if (umbralCalorC is < 15 or > 60)
+            throw new DomainRuleException("El umbral de calor debe estar entre 15 y 60 °C.");
+        if (umbralHeladaC is not null && umbralCalorC is not null && umbralHeladaC >= umbralCalorC)
+            throw new DomainRuleException("El umbral de helada debe ser menor que el de calor.");
+        UmbralHeladaC = umbralHeladaC;
+        UmbralCalorC = umbralCalorC;
+    }
 
     public void Desactivar() => Activo = false;
     public void Activar() => Activo = true;
