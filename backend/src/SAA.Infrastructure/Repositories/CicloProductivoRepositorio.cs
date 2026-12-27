@@ -14,6 +14,14 @@ public class CicloProductivoRepositorio(SaaDbContext context) : ICicloProductivo
             .Include(c => c.Configuracion)
             .FirstOrDefaultAsync(c => c.LoteId == loteId && c.Estado != EstadoCiclo.Cosechado, ct);
 
+    public async Task<IReadOnlyList<CicloProductivo>> ListarEnCursoAsync(CancellationToken ct = default) =>
+        await context.CiclosProductivos
+            .Include(c => c.Configuracion)
+            .Where(c => c.Estado == EstadoCiclo.EnCurso
+                        && context.Lotes.Any(l => l.Id == c.LoteId && l.EstaActivo))
+            .OrderBy(c => c.LoteId)
+            .ToListAsync(ct);
+
     public async Task AgregarAsync(CicloProductivo ciclo, CancellationToken ct = default) =>
         await context.CiclosProductivos.AddAsync(ciclo, ct);
 }

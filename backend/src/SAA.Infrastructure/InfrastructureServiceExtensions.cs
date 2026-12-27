@@ -29,14 +29,15 @@ public static class InfrastructureServiceExtensions
                 "En producción: variable de entorno ConnectionStrings__Default en el servicio.");
 
         // 1. DbContext (Scoped: una instancia por request HTTP)
-        //    MapEnum: los enums de C# se guardan en enums nativos de PostgreSQL (audit_action, access_level, cycle_status).
+        //    MapEnum: los enums de C# se guardan en enums nativos de PostgreSQL (audit_action, access_level, cycle_status, climate_event).
         //    Desde EF 9 se registran acá, dentro de UseNpgsql, y la migración crea los tipos.
         services.AddDbContext<SaaDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql => npgsql
                 .UseNetTopologySuite()
                 .MapEnum<AccionAuditoria>("audit_action")
                 .MapEnum<NivelAcceso>("access_level")
-                .MapEnum<EstadoCiclo>("cycle_status")));
+                .MapEnum<EstadoCiclo>("cycle_status")
+                .MapEnum<TipoEventoClimatico>("climate_event")));
 
         // 2. Unidad de trabajo: es el mismo DbContext de la request
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<SaaDbContext>());
@@ -49,6 +50,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IRegistroAuditoriaRepositorio, RegistroAuditoriaRepositorio>();
         services.AddScoped<ILoteRepositorio, LoteRepositorio>();
         services.AddScoped<ICicloProductivoRepositorio, CicloProductivoRepositorio>();
+        services.AddScoped<IAlertaClimaticaRepositorio, AlertaClimaticaRepositorio>();
         services.AddScoped<ICalculadoraSuperficie, CalculadoraSuperficiePostGis>();
 
         // Georef (datos administrativos del lote): HttpClient tipado con URL base y tiempo de espera
@@ -106,10 +108,12 @@ public static class InfrastructureServiceExtensions
         {
             services.AddResend(o => o.ApiToken = resend.ApiKey);
             services.AddScoped<IEmailService, ResendEmailService>();
+            services.AddScoped<INotificadorAlertas, ResendNotificadorAlertas>();
         }
         else
         {
             services.AddScoped<IEmailService, ConsolaEmailService>();
+            services.AddScoped<INotificadorAlertas, ConsolaNotificadorAlertas>();
         }
 
         // 5. Manejo global de errores → ProblemDetails (RFC 7807)

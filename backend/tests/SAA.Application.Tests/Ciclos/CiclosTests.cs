@@ -38,6 +38,9 @@ public class CiclosTests
         public Task<CicloProductivo?> ObtenerActivoDeLoteAsync(int loteId, CancellationToken ct = default) =>
             Task.FromResult(Ciclos.FirstOrDefault(c => c.LoteId == loteId && c.EstaActivo));
 
+        public Task<IReadOnlyList<CicloProductivo>> ListarEnCursoAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<CicloProductivo>>(Ciclos.Where(c => c.Estado == EstadoCiclo.EnCurso).ToList());
+
         public Task AgregarAsync(CicloProductivo ciclo, CancellationToken ct = default)
         {
             ConId(ciclo, _siguienteId++);

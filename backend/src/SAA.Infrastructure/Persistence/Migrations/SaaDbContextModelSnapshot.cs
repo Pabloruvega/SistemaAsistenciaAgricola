@@ -24,6 +24,7 @@ namespace SAA.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "access_level", new[] { "asesor", "lectura", "propietario" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "audit_action", new[] { "ciclo_iniciado", "ciclo_planificado", "configuracion_cultivo_modificada", "contrasena_cambiada", "contrasena_restablecida", "cuenta_activada", "cuenta_bloqueada", "email_cambiado", "inicio_sesion_exitoso", "inicio_sesion_fallido", "lote_creado", "lote_editado", "lote_eliminado", "perfil_actualizado", "recuperacion_solicitada", "super_administrador_inicial_creado", "usuario_registrado" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "climate_event", new[] { "calor_extremo", "helada", "lluvia_intensa", "viento_fuerte" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "cycle_status", new[] { "cosechado", "en_curso", "planificado" });
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -72,6 +73,82 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         .HasFilter("revoked_at IS NULL");
 
                     b.ToTable("acceso_lote", (string)null);
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.AlertaClimatica", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id_climate_alert");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccionRecomendada")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("recommended_action");
+
+                    b.Property<int>("CicloId")
+                        .HasColumnType("integer")
+                        .HasColumnName("cycle_id");
+
+                    b.Property<DateTimeOffset>("DetectadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("detected_at");
+
+                    b.Property<DateTimeOffset?>("EmailEnviadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("email_sent_at");
+
+                    b.Property<TipoEventoClimatico>("Evento")
+                        .HasColumnType("climate_event")
+                        .HasColumnName("event_type");
+
+                    b.Property<DateOnly>("FechaEvento")
+                        .HasColumnType("date")
+                        .HasColumnName("event_date");
+
+                    b.Property<int>("LoteId")
+                        .HasColumnType("integer")
+                        .HasColumnName("lot_id");
+
+                    b.Property<string>("Proveedor")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("provider");
+
+                    b.Property<DateTimeOffset?>("PushEnviadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("push_sent_at");
+
+                    b.Property<string>("SnapshotMeteorologico")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("weather_snapshot");
+
+                    b.Property<decimal>("Umbral")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("numeric(6,1)")
+                        .HasColumnName("threshold");
+
+                    b.Property<decimal>("ValorPronosticado")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("numeric(6,1)")
+                        .HasColumnName("forecast_value");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoteId", "DetectadaEn")
+                        .HasDatabaseName("ix_alerta_climatica_lote_fecha");
+
+                    b.HasIndex("CicloId", "Evento", "FechaEvento")
+                        .IsUnique()
+                        .HasDatabaseName("ux_alerta_climatica_ciclo_evento_dia");
+
+                    b.ToTable("alerta_climatica", (string)null);
                 });
 
             modelBuilder.Entity("SAA.Domain.Entities.CicloProductivo", b =>
@@ -961,6 +1038,21 @@ namespace SAA.Infrastructure.Persistence.Migrations
                     b.Navigation("Lote");
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.AlertaClimatica", b =>
+                {
+                    b.HasOne("SAA.Domain.Entities.CicloProductivo", null)
+                        .WithMany()
+                        .HasForeignKey("CicloId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SAA.Domain.Entities.Lote", null)
+                        .WithMany()
+                        .HasForeignKey("LoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SAA.Domain.Entities.CicloProductivo", b =>

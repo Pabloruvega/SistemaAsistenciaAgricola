@@ -269,3 +269,11 @@ Content-Type: application/json
 ### Pronóstico del lote 1 y riesgos según el cultivo de su ciclo (Fase 4). dias: 1 a 5
 GET {{api}}/api/lotes/1/pronostico?dias=3
 Authorization: Bearer {{tokenProductor}}
+
+### Alertas climáticas del lote 1 (Fase 4)
+GET {{api}}/api/lotes/1/alertas
+Authorization: Bearer {{tokenProductor}}
+
+### Ejecutar el monitoreo ahora, sin esperar 30 minutos (solo Super Administrador)
+POST {{api}}/api/clima/monitoreo
+Authorization: Bearer {{tokenAdmin}}

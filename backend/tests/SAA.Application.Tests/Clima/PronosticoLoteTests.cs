@@ -42,6 +42,8 @@ public class PronosticoLoteTests
         public CicloProductivo? Activo { get; set; }
         public Task<CicloProductivo?> ObtenerActivoDeLoteAsync(int loteId, CancellationToken ct = default) =>
             Task.FromResult(Activo?.LoteId == loteId ? Activo : null);
+        public Task<IReadOnlyList<CicloProductivo>> ListarEnCursoAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<CicloProductivo>>(Activo is null ? [] : [Activo]);
         public Task AgregarAsync(CicloProductivo ciclo, CancellationToken ct = default) => Task.CompletedTask;
     }
 
