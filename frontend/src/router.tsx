@@ -62,7 +62,10 @@ export const router = createBrowserRouter([
           },
           {
             element: <RutaProtegida roles={[ROLES.SuperAdministrador]} />,
-            children: [{ path: '/auditoria', lazy: async () => ({ Component: (await import('@/pages/AuditoriaPage')).AuditoriaPage }) }],
+            children: [
+              { path: '/auditoria', lazy: async () => ({ Component: (await import('@/pages/AuditoriaPage')).AuditoriaPage }) },
+              { path: '/productos', lazy: async () => ({ Component: (await import('@/pages/ProductosPage')).ProductosPage }) },
+            ],
           },
           { path: '/sin-permiso', element: <SinPermisoPage /> },
           { path: '*', element: <NoEncontradaPage /> },

@@ -23,9 +23,11 @@ namespace SAA.Infrastructure.Persistence.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "access_level", new[] { "asesor", "lectura", "propietario" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "audit_action", new[] { "ciclo_iniciado", "ciclo_planificado", "configuracion_cultivo_modificada", "contrasena_cambiada", "contrasena_restablecida", "cuenta_activada", "cuenta_bloqueada", "email_cambiado", "inicio_sesion_exitoso", "inicio_sesion_fallido", "lote_creado", "lote_editado", "lote_eliminado", "perfil_actualizado", "recuperacion_solicitada", "super_administrador_inicial_creado", "usuario_registrado" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "audit_action", new[] { "ciclo_iniciado", "ciclo_planificado", "configuracion_cultivo_modificada", "contrasena_cambiada", "contrasena_restablecida", "cuenta_activada", "cuenta_bloqueada", "email_cambiado", "inicio_sesion_exitoso", "inicio_sesion_fallido", "lote_creado", "lote_editado", "lote_eliminado", "perfil_actualizado", "producto_creado", "producto_desactivado", "producto_editado", "producto_reactivado", "recuperacion_solicitada", "super_administrador_inicial_creado", "usuario_registrado" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "climate_event", new[] { "calor_extremo", "helada", "lluvia_intensa", "viento_fuerte" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "cycle_status", new[] { "cosechado", "en_curso", "planificado" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "measurement_unit", new[] { "kilos_por_hectarea", "litros_por_hectarea" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "product_type", new[] { "fertilizante", "fungicida", "herbicida", "insecticida", "otro" });
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
@@ -404,6 +406,46 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ux_preferencia_alerta_usuario_evento");
 
                     b.ToTable("preferencia_alerta", (string)null);
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.ProductoCatalogo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id_product_catalog");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("NombreComercial")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("commercial_name");
+
+                    b.Property<TipoProducto>("Tipo")
+                        .HasColumnType("product_type")
+                        .HasColumnName("product_type");
+
+                    b.Property<UnidadMedida>("UnidadPorDefecto")
+                        .HasColumnType("measurement_unit")
+                        .HasColumnName("default_unit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NombreComercial")
+                        .IsUnique()
+                        .HasDatabaseName("ux_producto_catalogo_nombre");
+
+                    b.ToTable("producto_catalogo", (string)null);
                 });
 
             modelBuilder.Entity("SAA.Domain.Entities.RegistroAuditoria", b =>

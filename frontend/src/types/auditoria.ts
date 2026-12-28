@@ -39,6 +39,13 @@ export const NOMBRE_ACCION: Record<string, string> = {
   LoteCreado: 'Lote creado',
   LoteEditado: 'Lote editado',
   LoteEliminado: 'Lote eliminado',
+  CicloPlanificado: 'Ciclo planificado',
+  ConfiguracionCultivoModificada: 'Configuración de cultivo modificada',
+  CicloIniciado: 'Ciclo iniciado',
+  ProductoCreado: 'Producto agregado al catálogo',
+  ProductoEditado: 'Producto editado',
+  ProductoDesactivado: 'Producto desactivado',
+  ProductoReactivado: 'Producto reactivado',
 }
 
 /** Motivos que aparecen en details.motivo, en palabras. */

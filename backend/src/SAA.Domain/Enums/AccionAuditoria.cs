@@ -32,4 +32,10 @@ public enum AccionAuditoria
     CicloPlanificado,
     ConfiguracionCultivoModificada,
     CicloIniciado,
+
+    // ---------- Catálogo de productos (fase 5) ----------
+    ProductoCreado,
+    ProductoEditado,
+    ProductoDesactivado,
+    ProductoReactivado,
 }

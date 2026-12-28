@@ -29,7 +29,7 @@ public static class InfrastructureServiceExtensions
                 "En producción: variable de entorno ConnectionStrings__Default en el servicio.");
 
         // 1. DbContext (Scoped: una instancia por request HTTP)
-        //    MapEnum: los enums de C# se guardan en enums nativos de PostgreSQL (audit_action, access_level, cycle_status, climate_event).
+        //    MapEnum: los enums de C# se guardan en enums nativos de PostgreSQL (audit_action, access_level, cycle_status, climate_event, product_type, measurement_unit).
         //    Desde EF 9 se registran acá, dentro de UseNpgsql, y la migración crea los tipos.
         services.AddDbContext<SaaDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql => npgsql
@@ -37,7 +37,9 @@ public static class InfrastructureServiceExtensions
                 .MapEnum<AccionAuditoria>("audit_action")
                 .MapEnum<NivelAcceso>("access_level")
                 .MapEnum<EstadoCiclo>("cycle_status")
-                .MapEnum<TipoEventoClimatico>("climate_event")));
+                .MapEnum<TipoEventoClimatico>("climate_event")
+                .MapEnum<TipoProducto>("product_type")
+                .MapEnum<UnidadMedida>("measurement_unit")));
 
         // 2. Unidad de trabajo: es el mismo DbContext de la request
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<SaaDbContext>());
@@ -52,6 +54,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<ICicloProductivoRepositorio, CicloProductivoRepositorio>();
         services.AddScoped<IAlertaClimaticaRepositorio, AlertaClimaticaRepositorio>();
         services.AddScoped<IPreferenciaAlertaRepositorio, PreferenciaAlertaRepositorio>();
+        services.AddScoped<IProductoCatalogoRepositorio, ProductoCatalogoRepositorio>();
         services.AddScoped<ICalculadoraSuperficie, CalculadoraSuperficiePostGis>();
 
         // Georef (datos administrativos del lote): HttpClient tipado con URL base y tiempo de espera

@@ -292,3 +292,32 @@ Content-Type: application/json
 ### Estado del monitoreo climático (RNF21): disponible, caído desde, última verificación
 GET {{api}}/api/clima/estado
 Authorization: Bearer {{tokenProductor}}
+
+### Catálogo de productos (Fase 5, RF14): cualquier usuario ve los activos
+GET {{api}}/api/productos
+Authorization: Bearer {{tokenProductor}}
+
+### Super Administrador: también los desactivados
+GET {{api}}/api/productos?incluirInactivos=true
+Authorization: Bearer {{tokenAdmin}}
+
+### Alta de un producto (solo Super Administrador). Tipo: Fertilizante, Herbicida, Fungicida, Insecticida u Otro. Unidad: LitrosPorHectarea o KilosPorHectarea
+POST {{api}}/api/productos
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "nombreComercial": "Urea granulada", "tipo": "Fertilizante", "unidadPorDefecto": "KilosPorHectarea" }
+
+### Edición del producto 1
+PUT {{api}}/api/productos/1
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "nombreComercial": "Urea granulada 46%", "tipo": "Fertilizante", "unidadPorDefecto": "KilosPorHectarea" }
+
+### Desactivar el producto 1 (con true se reactiva)
+PUT {{api}}/api/productos/1/estado
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "activo": false }

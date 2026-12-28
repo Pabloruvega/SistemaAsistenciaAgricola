@@ -1,6 +1,6 @@
 import { useState, type ComponentType } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
-import { Calculator, CalendarDays, CloudSun, House, LogOut, Map as MapIcon, Menu, ShieldCheck, UserRound, Users, X } from 'lucide-react'
+import { Calculator, CalendarDays, CloudSun, FlaskConical, House, LogOut, Map as MapIcon, Menu, ShieldCheck, UserRound, Users, X } from 'lucide-react'
 import { useAuth } from '@/auth/contextoAuth'
 import { BotonTema } from '@/components/BotonTema'
 import { Marca } from '@/components/Marca'
@@ -36,6 +36,7 @@ const GRUPOS: { titulo: string; items: ItemMenu[] }[] = [
     titulo: 'Administración',
     items: [
       { ruta: '/usuarios', texto: 'Usuarios', icono: Users, roles: ROLES_ADMINISTRACION },
+      { ruta: '/productos', texto: 'Catálogo de productos', icono: FlaskConical, roles: [ROLES.SuperAdministrador] },
       { ruta: '/auditoria', texto: 'Auditoría', icono: ShieldCheck, roles: [ROLES.SuperAdministrador] },
     ],
   },
