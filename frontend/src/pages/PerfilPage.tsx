@@ -4,6 +4,7 @@ import { useAuth } from '@/auth/contextoAuth'
 import { EncabezadoPagina } from '@/components/EncabezadoPagina'
 import { Aviso } from '@/components/Aviso'
 import { CampoFormulario } from '@/components/CampoFormulario'
+import { PreferenciasAlertas } from '@/components/clima/PreferenciasAlertas'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { interpretarError, type ErrorApi } from '@/lib/api'
@@ -11,7 +12,7 @@ import { AYUDA_CONTRASENA } from '@/lib/textos'
 import { actualizarPerfil, cambiarContrasena, obtenerPerfil } from '@/services/perfilService'
 import { NOMBRE_VISIBLE_ROL } from '@/types/usuario'
 
-/** RF04 / HU-04: ver los datos propios, editar el nombre y cambiar la contraseña. */
+/** RF04 / HU-04: ver los datos propios, editar el nombre y cambiar la contraseña. HU-13: preferencias de alertas. */
 export function PerfilPage() {
   return (
     <div className="grid gap-6">
@@ -19,6 +20,7 @@ export function PerfilPage() {
       <div className="grid gap-6 md:grid-cols-2 md:items-start">
         <DatosPersonales />
         <CambioDeContrasena />
+        <PreferenciasAlertas />
       </div>
     </div>
   )
