@@ -22,6 +22,7 @@ public class SaaDbContext(DbContextOptions<SaaDbContext> options) : DbContext(op
     public DbSet<CicloProductivo> CiclosProductivos => Set<CicloProductivo>();
     public DbSet<ConfiguracionCultivo> ConfiguracionesCultivo => Set<ConfiguracionCultivo>();
     public DbSet<AlertaClimatica> AlertasClimaticas => Set<AlertaClimatica>();
+    public DbSet<PreferenciaAlerta> PreferenciasAlerta => Set<PreferenciaAlerta>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -83,6 +83,7 @@ public class MonitoreoTests
     private readonly NotificadorFake _notificador = new();
     private readonly AlertasFake _alertas = new();
     private readonly CiclosFake _ciclos = new();
+    private readonly PreferenciasFake _preferencias = new();
     private readonly TipoCultivo _tomate;
     private readonly Usuario _productor;
 
@@ -111,7 +112,7 @@ public class MonitoreoTests
 
     private Task<ResultadoMonitoreo> Monitorear() =>
         new MonitorearClimaHandler(_ciclos, new LoteRepositorioFake(_db), new CatalogoFake(_tomate), new UsuarioRepositorioFake(_db),
-            _alertas, _pronostico, _notificador, _reloj, _db).Handle(new MonitorearClimaCommand(), default);
+            _alertas, _preferencias, _pronostico, _notificador, _reloj, _db).Handle(new MonitorearClimaCommand(), default);
 
     [Fact]
     public async Task Crea_alertas_con_accion_y_snapshot_y_avisa_por_email()
@@ -179,6 +180,32 @@ public class MonitoreoTests
         Assert.True(r.AlertasNuevas > 0);
         Assert.Equal(0, r.EmailsEnviados);
         Assert.True(_alertas.Alertas.All(a => a.EmailEnviadoEn is null));
+    }
+
+    [Fact]
+    public async Task Respeta_las_preferencias_de_email_del_usuario()
+    {
+        LoteConCiclo(-31.50);
+        _preferencias.Guardadas.Add(PreferenciaAlerta.Crear(_productor.Id, TipoEventoClimatico.Helada, email: false, push: true, Reloj.Inicio));
+
+        var r = await Monitorear();
+        Assert.Equal(2, r.AlertasNuevas);                       // la alerta de helada igual queda registrada
+        var (_, aviso) = Assert.Single(_notificador.Enviados);
+        Assert.Equal(TipoEventoClimatico.CalorExtremo, Assert.Single(aviso.Alertas).Evento); // el correo solo trae el calor
+        Assert.Null(_alertas.Alertas.Single(a => a.Evento == TipoEventoClimatico.Helada).EmailEnviadoEn);
+        Assert.NotNull(_alertas.Alertas.Single(a => a.Evento == TipoEventoClimatico.CalorExtremo).EmailEnviadoEn);
+    }
+
+    [Fact]
+    public async Task Con_todos_los_tipos_apagados_no_recibe_correos()
+    {
+        LoteConCiclo(-31.50);
+        foreach (var e in Enum.GetValues<TipoEventoClimatico>())
+            _preferencias.Guardadas.Add(PreferenciaAlerta.Crear(_productor.Id, e, email: false, push: false, Reloj.Inicio));
+
+        var r = await Monitorear();
+        Assert.True(r.AlertasNuevas > 0);
+        Assert.Empty(_notificador.Enviados);
     }
 
     [Fact]

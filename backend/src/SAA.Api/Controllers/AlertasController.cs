@@ -2,7 +2,11 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SAA.Api.Extensions;
+using SAA.Api.Requests;
+using SAA.Application.Features.Clima.Commands.ActualizarMisPreferencias;
 using SAA.Application.Features.Clima.Commands.MonitorearClima;
+using SAA.Application.Features.Clima.Common;
+using SAA.Application.Features.Clima.Queries.ObtenerMisPreferencias;
 using SAA.Application.Features.Clima.Queries.ListarAlertasLote;
 using SAA.Domain.Constants;
 
@@ -30,4 +34,21 @@ public class AlertasController(ISender mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<ResultadoMonitoreo>> EjecutarMonitoreo(CancellationToken ct)
         => Ok(await mediator.Send(new MonitorearClimaCommand(), ct));
+
+    /// <summary>Qué tipos de alerta recibe el usuario autenticado y por qué canal (HU-13).</summary>
+    [HttpGet("api/perfil/alertas")]
+    [ProducesResponseType<IReadOnlyList<PreferenciaAlertaDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<PreferenciaAlertaDto>>> MisPreferencias(CancellationToken ct)
+        => Ok(await mediator.Send(new ObtenerMisPreferenciasQuery(User.ObtenerUsuarioId()), ct));
+
+    /// <summary>
+    /// Guarda las preferencias del usuario autenticado. Ejemplo:
+    /// { "preferencias": [ { "evento": "Helada", "email": true, "push": false } ] }
+    /// </summary>
+    [HttpPut("api/perfil/alertas")]
+    [ProducesResponseType<IReadOnlyList<PreferenciaAlertaDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IReadOnlyList<PreferenciaAlertaDto>>> ActualizarPreferencias(
+        [FromBody] ActualizarPreferenciasRequest request, CancellationToken ct)
+        => Ok(await mediator.Send(new ActualizarMisPreferenciasCommand(User.ObtenerUsuarioId(), request.Preferencias ?? []), ct));
 }

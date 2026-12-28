@@ -277,3 +277,14 @@ Authorization: Bearer {{tokenProductor}}
 ### Ejecutar el monitoreo ahora, sin esperar 30 minutos (solo Super Administrador)
 POST {{api}}/api/clima/monitoreo
 Authorization: Bearer {{tokenAdmin}}
+
+### Mis preferencias de alertas (Fase 4, HU-13)
+GET {{api}}/api/perfil/alertas
+Authorization: Bearer {{tokenProductor}}
+
+### Cambiar preferencias: solo se envían los tipos que cambian
+PUT {{api}}/api/perfil/alertas
+Authorization: Bearer {{tokenProductor}}
+Content-Type: application/json
+
+{ "preferencias": [ { "evento": "VientoFuerte", "email": false, "push": true } ] }

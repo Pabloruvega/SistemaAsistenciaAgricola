@@ -368,6 +368,44 @@ namespace SAA.Infrastructure.Persistence.Migrations
                     b.ToTable("lote", (string)null);
                 });
 
+            modelBuilder.Entity("SAA.Domain.Entities.PreferenciaAlerta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id_alert_preference");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("ActualizadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<bool>("Email")
+                        .HasColumnType("boolean")
+                        .HasColumnName("email_enabled");
+
+                    b.Property<TipoEventoClimatico>("Evento")
+                        .HasColumnType("climate_event")
+                        .HasColumnName("event_type");
+
+                    b.Property<bool>("Push")
+                        .HasColumnType("boolean")
+                        .HasColumnName("push_enabled");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId", "Evento")
+                        .IsUnique()
+                        .HasDatabaseName("ux_preferencia_alerta_usuario_evento");
+
+                    b.ToTable("preferencia_alerta", (string)null);
+                });
+
             modelBuilder.Entity("SAA.Domain.Entities.RegistroAuditoria", b =>
                 {
                     b.Property<int>("Id")
@@ -1088,6 +1126,15 @@ namespace SAA.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("VariedadCultivoId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.PreferenciaAlerta", b =>
+                {
+                    b.HasOne("SAA.Domain.Entities.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SAA.Domain.Entities.RegistroAuditoria", b =>
