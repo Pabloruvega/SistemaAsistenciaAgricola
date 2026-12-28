@@ -1,6 +1,7 @@
 using SAA.Application.Common.Exceptions;
 using SAA.Application.Contracts.Infrastructure;
 using SAA.Application.Features.Clima.Commands.MonitorearClima;
+using SAA.Application.Features.Clima.Common;
 using SAA.Application.Features.Clima.Queries.ListarAlertasLote;
 using SAA.Application.Tests.Fakes;
 using SAA.Domain.Constants;
@@ -21,9 +22,14 @@ public class MonitoreoTests
         public Func<DateOnly, IReadOnlyList<PronosticoDiario>> Dias { get; set; } = hoy =>
             [new PronosticoDiario(hoy, 1.5m, 22), new PronosticoDiario(hoy.AddDays(1), 10, 37, 0, 30)];
         public Dictionary<(double, double), int> PorPunto { get; } = [];
+        public bool TodoCaido { get; set; }
+        public int Llamadas { get; private set; }
 
         public Task<PronosticoObtenido> ObtenerPronosticoAsync(Coordenada punto, int dias, CancellationToken ct = default)
         {
+            Llamadas++;
+            if (TodoCaido)
+                throw new ServicioExternoNoDisponibleException("No hay servicio de pronóstico disponible en este momento.");
             if (PorPunto.TryGetValue((punto.Latitud, punto.Longitud), out var lote) && LotesCaidos.Contains(lote))
                 throw new ServicioExternoNoDisponibleException("No hay servicio de pronóstico disponible en este momento.");
             return Task.FromResult(new PronosticoObtenido("Open-Meteo", Dias(new DateOnly(2026, 12, 19))));
@@ -38,6 +44,15 @@ public class MonitoreoTests
         {
             if (Falla) return Task.FromResult(false);
             Enviados.Add((destino.Value, aviso));
+            return Task.FromResult(true);
+        }
+
+        public bool FallaAvisoServicio { get; set; }
+        public List<(string Para, AvisoServicioClima Aviso)> AvisosServicio { get; } = [];
+        public Task<bool> EnviarAvisoServicioAsync(Email destino, string nombre, AvisoServicioClima aviso, CancellationToken ct = default)
+        {
+            if (FallaAvisoServicio) return Task.FromResult(false);
+            AvisosServicio.Add((destino.Value, aviso));
             return Task.FromResult(true);
         }
     }
@@ -84,6 +99,7 @@ public class MonitoreoTests
     private readonly AlertasFake _alertas = new();
     private readonly CiclosFake _ciclos = new();
     private readonly PreferenciasFake _preferencias = new();
+    private readonly SeguimientoServicioClima _seguimiento = new();
     private readonly TipoCultivo _tomate;
     private readonly Usuario _productor;
 
@@ -112,7 +128,7 @@ public class MonitoreoTests
 
     private Task<ResultadoMonitoreo> Monitorear() =>
         new MonitorearClimaHandler(_ciclos, new LoteRepositorioFake(_db), new CatalogoFake(_tomate), new UsuarioRepositorioFake(_db),
-            _alertas, _preferencias, _pronostico, _notificador, _reloj, _db).Handle(new MonitorearClimaCommand(), default);
+            _alertas, _preferencias, _pronostico, _notificador, _reloj, _db, _seguimiento).Handle(new MonitorearClimaCommand(), default);
 
     [Fact]
     public async Task Crea_alertas_con_accion_y_snapshot_y_avisa_por_email()
@@ -231,5 +247,132 @@ public class MonitoreoTests
 
         await Assert.ThrowsAsync<NotFoundException>(() => new ListarAlertasLoteHandler(new LoteRepositorioFake(_db), _alertas)
             .Handle(new ListarAlertasLoteQuery(999, NombresRol.Productor, lote.Id), default));
+    }
+
+    // ---------- RNF20 / C01: caída del servicio de pronóstico ----------
+
+    private Usuario SuperAdmin()
+    {
+        var sa = _db.AgregarUsuarioActivo("sa@test.com", "hash", NombresRol.SuperAdministrador);
+        _db.SaveChangesAsync().Wait();
+        return sa;
+    }
+
+    [Fact]
+    public async Task Si_ningun_lote_tiene_pronostico_el_servicio_queda_caido_sin_avisar_todavia()
+    {
+        SuperAdmin();
+        LoteConCiclo(-31.50);
+        _pronostico.TodoCaido = true;
+
+        var r = await Monitorear();
+
+        Assert.True(r.ServicioDisponible is false);
+        Assert.False(r.AvisoAdministradorEnviado);
+        Assert.Empty(_notificador.AvisosServicio);
+        Assert.False(_seguimiento.Estado.Disponible);
+        Assert.Equal(Reloj.Inicio, _seguimiento.Estado.CaidoDesde);
+    }
+
+    [Fact]
+    public async Task Tras_tres_lotes_seguidos_sin_respuesta_corta_la_vuelta()
+    {
+        for (var i = 0; i < 5; i++) LoteConCiclo(-31.50 - i * 0.1);
+        _pronostico.TodoCaido = true;
+
+        var r = await Monitorear();
+
+        Assert.Equal(MonitorearClimaHandler.FallasParaCortar, _pronostico.Llamadas);
+        Assert.Equal(5, r.LotesSinPronostico.Count);
+    }
+
+    [Fact]
+    public async Task Una_falla_parcial_no_cuenta_como_caida()
+    {
+        var caido = LoteConCiclo(-31.50);
+        LoteConCiclo(-31.60);
+        _pronostico.LotesCaidos.Add(caido.Id);
+
+        var r = await Monitorear();
+
+        Assert.True(r.ServicioDisponible is true);
+        Assert.True(_seguimiento.Estado.Disponible);
+        Assert.Equal([caido.Id], r.LotesSinPronostico);
+    }
+
+    [Fact]
+    public async Task Avisa_una_vez_al_super_administrador_a_los_30_minutos_y_otra_cuando_vuelve()
+    {
+        SuperAdmin();
+        LoteConCiclo(-31.50);
+        _pronostico.TodoCaido = true;
+
+        await Monitorear();                                  // 10:00, empieza la caída
+        _reloj.Adelantar(TimeSpan.FromMinutes(25));
+        Assert.False((await Monitorear()).AvisoAdministradorEnviado);   // 10:25, todavía no
+        _reloj.Adelantar(TimeSpan.FromMinutes(5));
+        Assert.True((await Monitorear()).AvisoAdministradorEnviado);    // 10:30, se avisa
+        _reloj.Adelantar(TimeSpan.FromMinutes(5));
+        Assert.False((await Monitorear()).AvisoAdministradorEnviado);   // 10:35, no se repite
+
+        var (para, caida) = Assert.Single(_notificador.AvisosServicio);
+        Assert.Equal("sa@test.com", para);
+        Assert.False(caida.Recuperado);
+        Assert.Equal(Reloj.Inicio, caida.CaidoDesde);
+        Assert.Equal(1, caida.LotesSinPronostico);
+
+        _pronostico.TodoCaido = false;
+        _reloj.Adelantar(TimeSpan.FromMinutes(5));
+        var r = await Monitorear();                          // 10:40, vuelve
+
+        Assert.True(r.ServicioDisponible is true);
+        Assert.True(_seguimiento.Estado.Disponible);
+        Assert.Equal(2, _notificador.AvisosServicio.Count);
+        var vuelta = _notificador.AvisosServicio[1].Aviso;
+        Assert.True(vuelta.Recuperado);
+        Assert.Equal(Reloj.Inicio, vuelta.CaidoDesde);
+        Assert.True(_notificador.AvisosServicio.All(a => a.Para == "sa@test.com"));
+    }
+
+    [Fact]
+    public async Task Si_el_aviso_no_sale_se_reintenta_en_la_vuelta_siguiente()
+    {
+        SuperAdmin();
+        LoteConCiclo(-31.50);
+        _pronostico.TodoCaido = true;
+        _notificador.FallaAvisoServicio = true;
+
+        await Monitorear();
+        _reloj.Adelantar(TimeSpan.FromMinutes(30));
+        Assert.False((await Monitorear()).AvisoAdministradorEnviado);
+
+        _notificador.FallaAvisoServicio = false;
+        _reloj.Adelantar(TimeSpan.FromMinutes(5));
+        Assert.True((await Monitorear()).AvisoAdministradorEnviado);
+        Assert.Single(_notificador.AvisosServicio);
+    }
+
+    [Fact]
+    public async Task Si_no_se_habia_avisado_la_recuperacion_no_manda_correo()
+    {
+        SuperAdmin();
+        LoteConCiclo(-31.50);
+        _pronostico.TodoCaido = true;
+        await Monitorear();
+
+        _pronostico.TodoCaido = false;
+        _reloj.Adelantar(TimeSpan.FromMinutes(10));
+        await Monitorear();
+
+        Assert.Empty(_notificador.AvisosServicio);
+        Assert.True(_seguimiento.Estado.Disponible);
+    }
+
+    [Fact]
+    public async Task Sin_ciclos_en_curso_no_cambia_el_estado()
+    {
+        var r = await Monitorear();
+        Assert.Null(r.ServicioDisponible);
+        Assert.Null(_seguimiento.Estado.UltimaVerificacion);
     }
 }

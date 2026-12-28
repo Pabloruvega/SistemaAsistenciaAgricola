@@ -6,6 +6,7 @@ using SAA.Api.Requests;
 using SAA.Application.Features.Clima.Commands.ActualizarMisPreferencias;
 using SAA.Application.Features.Clima.Commands.MonitorearClima;
 using SAA.Application.Features.Clima.Common;
+using SAA.Application.Features.Clima.Queries.ObtenerEstadoClima;
 using SAA.Application.Features.Clima.Queries.ObtenerMisPreferencias;
 using SAA.Application.Features.Clima.Queries.ListarAlertasLote;
 using SAA.Domain.Constants;
@@ -51,4 +52,13 @@ public class AlertasController(ISender mediator) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<PreferenciaAlertaDto>>> ActualizarPreferencias(
         [FromBody] ActualizarPreferenciasRequest request, CancellationToken ct)
         => Ok(await mediator.Send(new ActualizarMisPreferenciasCommand(User.ObtenerUsuarioId(), request.Preferencias ?? []), ct));
+
+    /// <summary>
+    /// Si el monitoreo climático está funcionando (RNF21). La pantalla de clima lo usa para avisar que las
+    /// alertas están en pausa mientras el pronóstico no responde; el resto del sistema sigue igual.
+    /// </summary>
+    [HttpGet("api/clima/estado")]
+    [ProducesResponseType<EstadoServicioClima>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<EstadoServicioClima>> EstadoServicio(CancellationToken ct)
+        => Ok(await mediator.Send(new ObtenerEstadoClimaQuery(), ct));
 }

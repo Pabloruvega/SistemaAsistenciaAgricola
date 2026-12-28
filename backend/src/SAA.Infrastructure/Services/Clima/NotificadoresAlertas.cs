@@ -70,6 +70,38 @@ internal static class CorreoAlertas
     }
 }
 
+/// <summary>Textos del aviso al Super Administrador sobre el servicio de pronóstico (RNF20, C01).</summary>
+internal static class CorreoServicioClima
+{
+    public static string Asunto(AvisoServicioClima a) => a.Recuperado
+        ? "SAA: el pronóstico del tiempo volvió a funcionar"
+        : "SAA: el pronóstico del tiempo no responde";
+
+    public static string Texto(string nombre, AvisoServicioClima a)
+    {
+        var duracion = TextosClima.Duracion(a.Ahora - a.CaidoDesde);
+        return a.Recuperado
+            ? $"Hola {nombre},\nEl servicio de pronóstico volvió a responder el {TextosClima.FechaHora(a.Ahora)}, " +
+              $"después de {duracion} sin datos. El monitoreo climático sigue con normalidad."
+            : $"Hola {nombre},\nNingún proveedor de pronóstico (Open-Meteo ni el respaldo) responde desde el " +
+              $"{TextosClima.FechaHora(a.CaidoDesde)}, hace {duracion}. " +
+              (a.LotesSinPronostico == 1 ? "Hay 1 lote" : $"Hay {a.LotesSinPronostico} lotes") + " sin monitoreo climático.\n" +
+              "El sistema sigue funcionando y reintenta cada 5 minutos. Te avisamos de nuevo cuando vuelva.\n" +
+              "Conviene revisar el estado de los proveedores y los logs de la API.";
+    }
+
+    public static string Html(string nombre, AvisoServicioClima a)
+    {
+        var parrafos = Texto(nombre, a).Split('\n').Select(l => $"<p>{WebUtility.HtmlEncode(l)}</p>");
+        return $"""
+            <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1f2937">
+              <h2 style="color:#244a35">Sistema de Asistencia Agrícola</h2>
+              {string.Concat(parrafos)}
+            </div>
+            """;
+    }
+}
+
 /// <summary>Desarrollo: escribe el correo de alertas en el log en lugar de enviarlo.</summary>
 public sealed class ConsolaNotificadorAlertas(IOptions<AppOptions> opciones, ILogger<ConsolaNotificadorAlertas> logger) : INotificadorAlertas
 {
@@ -78,6 +110,13 @@ public sealed class ConsolaNotificadorAlertas(IOptions<AppOptions> opciones, ILo
         var enlace = $"{opciones.Value.UrlFrontend.TrimEnd('/')}/lotes/{aviso.LoteId}";
         logger.LogInformation("\n=== CORREO (simulado) ===\nPara: {Destino}\nAsunto: {Asunto}\n{Texto}\n=========================",
             destino, CorreoAlertas.Asunto(aviso), CorreoAlertas.Texto(nombre, aviso, enlace));
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> EnviarAvisoServicioAsync(Email destino, string nombre, AvisoServicioClima aviso, CancellationToken ct = default)
+    {
+        logger.LogInformation("\n=== CORREO (simulado) ===\nPara: {Destino}\nAsunto: {Asunto}\n{Texto}\n=========================",
+            destino, CorreoServicioClima.Asunto(aviso), CorreoServicioClima.Texto(nombre, aviso));
         return Task.FromResult(true);
     }
 }
@@ -108,6 +147,28 @@ public sealed class ResendNotificadorAlertas(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "No se pudo enviar el correo de alertas a {Destino}: {Mensaje}", destino, ex.Message);
+            return false;
+        }
+    }
+
+    public async Task<bool> EnviarAvisoServicioAsync(Email destino, string nombre, AvisoServicioClima aviso, CancellationToken ct = default)
+    {
+        var mensaje = new EmailMessage
+        {
+            From = resendOptions.Value.Remitente,
+            Subject = CorreoServicioClima.Asunto(aviso),
+            HtmlBody = CorreoServicioClima.Html(nombre, aviso)
+        };
+        mensaje.To.Add(destino.Value);
+        try
+        {
+            await resend.EmailSendAsync(mensaje, ct);
+            logger.LogInformation("Aviso de servicio de pronóstico (recuperado: {Recuperado}) enviado a {Destino}", aviso.Recuperado, destino);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "No se pudo enviar el aviso de servicio de pronóstico a {Destino}: {Mensaje}", destino, ex.Message);
             return false;
         }
     }

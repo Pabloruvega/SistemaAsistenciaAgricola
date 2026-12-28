@@ -11,9 +11,13 @@ public sealed record MonitorearClimaCommand(int DiasPronostico = 3) : IRequest<R
 /// <summary>
 /// Resumen de la vuelta. LotesSinPronostico: lotes cuyo pronóstico no se pudo obtener (ningún proveedor
 /// respondió); se reintentan en la vuelta siguiente (RNF20).
+/// ServicioDisponible: false si ninguna consulta respondió (el proceso reintenta a los 5 minutos);
+/// null si no hubo nada que consultar.
 /// </summary>
 public sealed record ResultadoMonitoreo(
     int CiclosRevisados,
     int AlertasNuevas,
     int EmailsEnviados,
-    IReadOnlyList<int> LotesSinPronostico);
+    IReadOnlyList<int> LotesSinPronostico,
+    bool? ServicioDisponible = null,
+    bool AvisoAdministradorEnviado = false);

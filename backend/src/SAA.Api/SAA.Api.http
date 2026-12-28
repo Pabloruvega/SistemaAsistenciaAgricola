@@ -288,3 +288,7 @@ Authorization: Bearer {{tokenProductor}}
 Content-Type: application/json
 
 { "preferencias": [ { "evento": "VientoFuerte", "email": false, "push": true } ] }
+
+### Estado del monitoreo climático (RNF21): disponible, caído desde, última verificación
+GET {{api}}/api/clima/estado
+Authorization: Bearer {{tokenProductor}}

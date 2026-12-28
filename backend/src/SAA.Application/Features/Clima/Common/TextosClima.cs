@@ -47,4 +47,18 @@ public static class TextosClima
 
     /// <summary>"lunes 28 de diciembre".</summary>
     public static string Fecha(DateOnly fecha) => $"{Dias[(int)fecha.DayOfWeek]} {fecha.Day} de {Meses[fecha.Month - 1]}";
+
+    /// <summary>
+    /// Fecha y hora en hora de Argentina. SUPUESTO: UTC-3 fijo, porque hoy Argentina no aplica horario de verano;
+    /// si eso cambiara, este texto quedaría una hora corrido.
+    /// </summary>
+    public static string FechaHora(DateTimeOffset instante)
+    {
+        var ar = instante.ToOffset(TimeSpan.FromHours(-3));
+        return $"{Fecha(DateOnly.FromDateTime(ar.DateTime))} a las {ar.Hour:00}:{ar.Minute:00} (hora de Argentina)";
+    }
+
+    /// <summary>"45 minutos", "2 h 10 min".</summary>
+    public static string Duracion(TimeSpan d) =>
+        d.TotalMinutes < 60 ? $"{(int)d.TotalMinutes} minutos" : $"{(int)d.TotalHours} h {d.Minutes} min";
 }

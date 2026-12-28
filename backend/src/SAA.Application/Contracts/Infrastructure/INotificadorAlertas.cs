@@ -11,7 +11,13 @@ namespace SAA.Application.Contracts.Infrastructure;
 public interface INotificadorAlertas
 {
     Task<bool> EnviarEmailAsync(Email destino, string nombre, AvisoAlertas aviso, CancellationToken ct = default);
+
+    /// <summary>Aviso al Super Administrador de que el pronóstico sigue caído, o de que volvió (RNF20).</summary>
+    Task<bool> EnviarAvisoServicioAsync(Email destino, string nombre, AvisoServicioClima aviso, CancellationToken ct = default);
 }
+
+/// <summary>Recuperado false: sigue caído desde CaidoDesde. Recuperado true: volvió en Ahora.</summary>
+public sealed record AvisoServicioClima(bool Recuperado, DateTimeOffset CaidoDesde, DateTimeOffset Ahora, int LotesSinPronostico);
 
 /// <summary>Todas las alertas nuevas de un lote en una misma vuelta del monitoreo, en un solo correo.</summary>
 public sealed record AvisoAlertas(int LoteId, string Lote, string Cultivo, string Proveedor, IReadOnlyList<AlertaAvisada> Alertas);

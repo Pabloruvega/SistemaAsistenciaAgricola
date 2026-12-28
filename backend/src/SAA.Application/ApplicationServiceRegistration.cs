@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using SAA.Application.Common.Behaviors;
+using SAA.Application.Features.Clima.Common;
 
 namespace SAA.Application;
 
@@ -24,6 +25,9 @@ public static class ApplicationServiceRegistration
         });
 
         services.AddValidatorsFromAssembly(ensamblado);
+
+        // Estado del servicio de pronóstico entre vueltas del monitoreo (RNF20, RNF21)
+        services.AddSingleton<SeguimientoServicioClima>();
 
         return services;
     }

@@ -2,6 +2,8 @@ using System.Text.Json;
 using MediatR;
 using SAA.Application.Common.Exceptions;
 using SAA.Application.Contracts.Infrastructure;
+using SAA.Application.Features.Clima.Common;
+using SAA.Domain.Constants;
 using SAA.Domain.Entities;
 using SAA.Domain.Interfaces;
 using SAA.Domain.Services;
@@ -16,6 +18,10 @@ namespace SAA.Application.Features.Clima.Commands.MonitorearClima;
 ///
 /// Degradación controlada (RNF21): si un lote no tiene pronóstico, se anota y se sigue con el resto.
 /// Las alertas se guardan ANTES de enviar los correos: si el correo falla, la alerta queda registrada (C02).
+///
+/// Caída del servicio (RNF20, C01): si los primeros lotes fallan todos seguidos, se corta la vuelta (los
+/// demás también fallarían y cada intento espera el timeout de los dos proveedores). Si la falla dura
+/// 30 minutos se avisa una vez a los Super Administradores, y otra vez cuando el servicio vuelve.
 /// </summary>
 public sealed class MonitorearClimaHandler(
     ICicloProductivoRepositorio ciclos,
@@ -27,20 +33,30 @@ public sealed class MonitorearClimaHandler(
     IServicioPronostico pronostico,
     INotificadorAlertas notificador,
     IReloj reloj,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    SeguimientoServicioClima seguimiento)
     : IRequestHandler<MonitorearClimaCommand, ResultadoMonitoreo>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>SUPUESTO: 3 lotes seguidos sin respuesta y ninguno con respuesta = servicio caído. Ajustable.</summary>
+    public const int FallasParaCortar = 3;
 
     public async Task<ResultadoMonitoreo> Handle(MonitorearClimaCommand command, CancellationToken ct)
     {
         var enCurso = await ciclos.ListarEnCursoAsync(ct);
         var sinPronostico = new List<int>();
-        int alertasNuevas = 0, emails = 0;
+        int alertasNuevas = 0, emails = 0, consultasOk = 0, consultasFallidas = 0;
 
-        foreach (var ciclo in enCurso)
+        for (var i = 0; i < enCurso.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
+            var ciclo = enCurso[i];
+            if (consultasOk == 0 && consultasFallidas >= FallasParaCortar)
+            {
+                sinPronostico.AddRange(enCurso.Skip(i).Select(c => c.LoteId).Distinct());
+                break;
+            }
             var lote = await lotes.ObtenerActivoPorIdAsync(ciclo.LoteId, ct);
             if (lote is null) continue;
             var cultivo = await catalogo.ObtenerPorIdAsync(ciclo.Configuracion.TipoCultivoId, ct);
@@ -52,9 +68,11 @@ public sealed class MonitorearClimaHandler(
             }
             catch (ServicioExternoNoDisponibleException)
             {
+                consultasFallidas++;
                 sinPronostico.Add(lote.Id);
                 continue;
             }
+            consultasOk++;
 
             var ahora = reloj.AhoraUtc;
             var nuevas = new List<AlertaClimatica>();
@@ -98,7 +116,38 @@ public sealed class MonitorearClimaHandler(
             }
         }
 
-        return new ResultadoMonitoreo(enCurso.Count, alertasNuevas, emails, sinPronostico);
+        bool? disponible = consultasOk > 0 ? true : consultasFallidas > 0 ? false : null;
+        var avisoEnviado = await ActualizarEstadoServicioAsync(disponible, sinPronostico.Count, ct);
+        return new ResultadoMonitoreo(enCurso.Count, alertasNuevas, emails, sinPronostico, disponible, avisoEnviado);
+    }
+
+    /// <summary>Devuelve true si salió el aviso de caída a algún Super Administrador.</summary>
+    private async Task<bool> ActualizarEstadoServicioAsync(bool? disponible, int lotesSinPronostico, CancellationToken ct)
+    {
+        var ahora = reloj.AhoraUtc;
+        if (disponible == true)
+        {
+            var caidoDesde = seguimiento.RegistrarRecuperacion(ahora);
+            if (caidoDesde is not null)
+                await AvisarAdministradoresAsync(new AvisoServicioClima(true, caidoDesde.Value, ahora, 0), ct);
+            return false;
+        }
+        if (disponible != false || !seguimiento.RegistrarFalla(ahora)) return false;
+
+        var desde = seguimiento.Estado.CaidoDesde ?? ahora;
+        var enviados = await AvisarAdministradoresAsync(new AvisoServicioClima(false, desde, ahora, lotesSinPronostico), ct);
+        if (enviados == 0) seguimiento.LiberarAviso(); // se reintenta en la próxima vuelta fallida
+        return enviados > 0;
+    }
+
+    private async Task<int> AvisarAdministradoresAsync(AvisoServicioClima aviso, CancellationToken ct)
+    {
+        var admins = (await usuarios.ListarAsync(ct))
+            .Where(u => u.Rol?.Nombre == NombresRol.SuperAdministrador && u.EmailConfirmado);
+        var enviados = 0;
+        foreach (var admin in admins)
+            if (await notificador.EnviarAvisoServicioAsync(admin.Email, admin.NombreCompleto, aviso, ct)) enviados++;
+        return enviados;
     }
 
     private static string Snapshot(PronosticoDiario d, string proveedor) => JsonSerializer.Serialize(new
