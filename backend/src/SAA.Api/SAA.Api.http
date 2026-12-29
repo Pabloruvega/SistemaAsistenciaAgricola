@@ -321,3 +321,14 @@ Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 { "activo": false }
+
+### Aplicaciones del ciclo activo del lote 1 (Fase 5, RF15)
+GET {{api}}/api/lotes/1/ciclo/aplicaciones
+Authorization: Bearer {{tokenProductor}}
+
+### Registrar una aplicación (quien puede editar el lote). Unidad: LitrosPorHectarea o KilosPorHectarea
+POST {{api}}/api/lotes/1/ciclo/aplicaciones
+Authorization: Bearer {{tokenProductor}}
+Content-Type: application/json
+
+{ "productoId": 1, "dosis": 150, "unidad": "KilosPorHectarea", "fechaAplicacion": "2026-12-20", "observaciones": "Fertilización de base" }

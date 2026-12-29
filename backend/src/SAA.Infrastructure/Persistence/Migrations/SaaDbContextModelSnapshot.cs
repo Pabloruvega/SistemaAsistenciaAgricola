@@ -153,6 +153,64 @@ namespace SAA.Infrastructure.Persistence.Migrations
                     b.ToTable("alerta_climatica", (string)null);
                 });
 
+            modelBuilder.Entity("SAA.Domain.Entities.Aplicacion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id_application");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CicloId")
+                        .HasColumnType("integer")
+                        .HasColumnName("cycle_id");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal>("Dosis")
+                        .HasPrecision(10, 4)
+                        .HasColumnType("numeric(10,4)")
+                        .HasColumnName("dose");
+
+                    b.Property<DateOnly>("FechaAplicacion")
+                        .HasColumnType("date")
+                        .HasColumnName("application_date");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("observations");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("RegistradaPorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("registered_by");
+
+                    b.Property<UnidadMedida>("Unidad")
+                        .HasColumnType("measurement_unit")
+                        .HasColumnName("unit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductoId");
+
+                    b.HasIndex("RegistradaPorId");
+
+                    b.HasIndex("CicloId", "FechaAplicacion")
+                        .HasDatabaseName("ix_aplicacion_ciclo_fecha");
+
+                    b.ToTable("aplicacion", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_aplicacion_dosis", "dose > 0");
+                        });
+                });
+
             modelBuilder.Entity("SAA.Domain.Entities.CicloProductivo", b =>
                 {
                     b.Property<int>("Id")
@@ -1131,6 +1189,27 @@ namespace SAA.Infrastructure.Persistence.Migrations
                     b.HasOne("SAA.Domain.Entities.Lote", null)
                         .WithMany()
                         .HasForeignKey("LoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SAA.Domain.Entities.Aplicacion", b =>
+                {
+                    b.HasOne("SAA.Domain.Entities.CicloProductivo", null)
+                        .WithMany()
+                        .HasForeignKey("CicloId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SAA.Domain.Entities.ProductoCatalogo", null)
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SAA.Domain.Entities.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("RegistradaPorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

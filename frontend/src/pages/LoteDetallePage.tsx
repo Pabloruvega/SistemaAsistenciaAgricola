@@ -4,6 +4,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { EncabezadoPagina } from '@/components/EncabezadoPagina'
 import { TarjetaCiclo } from '@/components/cultivo/TarjetaCiclo'
+import { TarjetaAplicaciones } from '@/components/aplicaciones/TarjetaAplicaciones'
 import { HistorialAlertas } from '@/components/clima/HistorialAlertas'
 import { TarjetaClima } from '@/components/clima/TarjetaClima'
 import { Aviso } from '@/components/Aviso'
@@ -112,6 +113,8 @@ export function LoteDetallePage() {
         </CardContent>
       </Card>
       </div>
+
+      <TarjetaAplicaciones loteId={lote.id} puedeEditar={lote.puedeEditar} />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <TarjetaClima loteId={lote.id} />

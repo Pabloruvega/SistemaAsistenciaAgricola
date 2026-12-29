@@ -55,6 +55,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IAlertaClimaticaRepositorio, AlertaClimaticaRepositorio>();
         services.AddScoped<IPreferenciaAlertaRepositorio, PreferenciaAlertaRepositorio>();
         services.AddScoped<IProductoCatalogoRepositorio, ProductoCatalogoRepositorio>();
+        services.AddScoped<IAplicacionRepositorio, AplicacionRepositorio>();
         services.AddScoped<ICalculadoraSuperficie, CalculadoraSuperficiePostGis>();
 
         // Georef (datos administrativos del lote): HttpClient tipado con URL base y tiempo de espera
