@@ -332,3 +332,7 @@ Authorization: Bearer {{tokenProductor}}
 Content-Type: application/json
 
 { "productoId": 1, "dosis": 150, "unidad": "KilosPorHectarea", "fechaAplicacion": "2026-12-20", "observaciones": "Fertilización de base" }
+
+### Fecha estimada de cosecha corregida por temperatura (Fase 5, RF16)
+GET {{api}}/api/lotes/1/ciclo/estimacion-cosecha
+Authorization: Bearer {{tokenProductor}}

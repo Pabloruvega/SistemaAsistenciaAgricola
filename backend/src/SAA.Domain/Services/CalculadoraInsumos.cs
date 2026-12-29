@@ -24,6 +24,14 @@ public static class CalculadoraInsumos
 {
     private const decimal MetrosCuadradosPorHa = 10_000m;
 
+    /// <summary>L_ha = 10 000 / D (D en metros). Sin redondear.</summary>
+    public static decimal MetrosBordoPorHa(MarcoPlantacion marco) =>
+        MetrosCuadradosPorHa / (marco.DistanciaEntreSurcosCm / 100m);
+
+    /// <summary>P_ha = L_ha * hileras / d (d en metros). Sin redondear. Lo usa también la estimación de rendimiento.</summary>
+    public static decimal PlantasPorHa(MarcoPlantacion marco) =>
+        MetrosBordoPorHa(marco) * marco.HilerasPorBordo / (marco.DistanciaEntrePlantasCm / 100m);
+
     public static ResultadoInsumos Calcular(
         decimal superficieHa,
         MarcoPlantacion marco,
@@ -37,11 +45,8 @@ public static class CalculadoraInsumos
         if (riego == TipoRiego.Goteo && marco.LineasCintaPorBordo == 0)
             throw new DomainRuleException("Con riego por goteo hay que indicar al menos una línea de cinta por bordo.");
 
-        decimal distanciaSurcosM = marco.DistanciaEntreSurcosCm / 100m;
-        decimal distanciaPlantasM = marco.DistanciaEntrePlantasCm / 100m;
-
-        decimal metrosBordoPorHa = MetrosCuadradosPorHa / distanciaSurcosM;
-        decimal plantasPorHa = metrosBordoPorHa * marco.HilerasPorBordo / distanciaPlantasM;
+        decimal metrosBordoPorHa = MetrosBordoPorHa(marco);
+        decimal plantasPorHa = PlantasPorHa(marco);
         decimal plantasTotales = plantasPorHa * superficieHa;
 
         decimal? kgSemilla = null;

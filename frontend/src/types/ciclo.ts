@@ -46,6 +46,8 @@ export interface Ciclo {
   fechaEstimadaCosecha: string | null
   variacionCosechaDias: number | null
   rendimientoProyectadoKg: number | null
+  /** RF17: rendimiento típico ajustado por la densidad real de plantas */
+  rendimientoProyectadoKgHa: number
   superficieHectareas: number
   configuracion: ConfiguracionCiclo
   insumos: Insumos
@@ -64,4 +66,20 @@ export interface DatosConfiguracion {
   mesEstimadoInicio: number
   marco: Marco
   riego: TipoRiego
+}
+
+/** RF16: fecha de cosecha corregida por temperatura. Refleja EstimacionCosechaDto. */
+export type ResultadoEstimacionCosecha = 'SinSiembra' | 'PocosDatos' | 'SinClima' | 'SinReferencia' | 'Ajustada'
+
+export interface EstimacionCosecha {
+  fechaBase: string | null
+  fechaEstimada: string | null
+  variacionDias: number | null
+  /** positivo = más tarde que la fecha base */
+  ajusteDias: number
+  temperaturaMediaC: number | null
+  temperaturaNormalC: number | null
+  diasConDatos: number
+  resultado: ResultadoEstimacionCosecha
+  mensaje: string
 }

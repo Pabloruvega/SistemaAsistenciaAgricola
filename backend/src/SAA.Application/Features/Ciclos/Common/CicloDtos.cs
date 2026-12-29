@@ -42,6 +42,7 @@ public sealed record CicloDto(
     DateOnly? FechaEstimadaCosecha,
     int? VariacionCosechaDias,
     decimal? RendimientoProyectadoKg,
+    decimal RendimientoProyectadoKgHa,
     decimal SuperficieHectareas,
     ConfiguracionCicloDto Configuracion,
     InsumosDto Insumos,
@@ -67,6 +68,11 @@ internal static class MapeoCiclo
         // Mientras está planificado se controla el mes estimado; una vez sembrado ya no tiene sentido avisar.
         int? mes = ciclo.Estado == EstadoCiclo.Planificado ? c.MesEstimadoInicio : null;
 
+        // RF17: rendimiento según la densidad real; si se aleja de la recomendada, se avisa
+        var rendimiento = ciclo.EstimarRendimiento(lote, cultivo, variedad);
+        var advertencias = RecomendacionesCultivo.Advertencias(cultivo, c.Riego, c.Modalidad, mes).ToList();
+        if (rendimiento.Advertencia is { } avisoDensidad) advertencias.Add(avisoDensidad);
+
         return new CicloDto(
             ciclo.Id,
             ciclo.LoteId,
@@ -74,7 +80,8 @@ internal static class MapeoCiclo
             ciclo.FechaSiembra,
             ciclo.FechaEstimadaCosecha,
             ciclo.VariacionCosechaDias,
-            ciclo.RendimientoProyectadoKg,
+            rendimiento.KgTotal,
+            rendimiento.KgPorHa,
             lote.SuperficieHectareas,
             new ConfiguracionCicloDto(
                 cultivo.Id, cultivo.Nombre, variedad?.Id, variedad?.Nombre, c.Modalidad, c.MesEstimadoInicio, c.Riego,
@@ -82,7 +89,7 @@ internal static class MapeoCiclo
             new InsumosDto(insumos.MetrosBordoPorHa, insumos.PlantasPorHa, insumos.PlantasTotales,
                 insumos.KgSemillaTotal, insumos.MetrosCintaTotal, insumos.MetrosSurcoTotal),
             RecomendacionesCultivo.RecomendarCinta(cultivo, c.Riego),
-            RecomendacionesCultivo.Advertencias(cultivo, c.Riego, c.Modalidad, mes),
+            advertencias,
             ciclo.EstaActivo && PoliticaAccesoLote.PuedeEditar(rol, lote, usuarioId),
             ciclo.CreadoEn,
             ciclo.ActualizadoEn);

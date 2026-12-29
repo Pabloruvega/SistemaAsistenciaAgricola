@@ -4,6 +4,9 @@ using SAA.Application.Features.Ciclos.Commands.ModificarConfiguracion;
 using SAA.Application.Features.Ciclos.Commands.PlanificarCiclo;
 using SAA.Application.Features.Ciclos.Common;
 using SAA.Application.Features.Ciclos.Queries.ObtenerCicloActivo;
+using SAA.Application.Features.Ciclos.Queries.ObtenerEstimacionCosecha;
+using SAA.Application.Contracts.Infrastructure;
+using SAA.Domain.Services;
 using SAA.Application.Tests.Fakes;
 using SAA.Domain.Constants;
 using SAA.Domain.Entities;
@@ -50,6 +53,24 @@ public class CiclosTests
         }
     }
 
+    /// <summary>Temperaturas pasadas: un valor para el año en curso (desde 2026) y otro para los anteriores.</summary>
+    private sealed class HistoricoFake : IServicioClimaHistorico
+    {
+        public decimal MediaActual { get; set; } = 18m;
+        public decimal MediaAnteriores { get; set; } = 20m;
+        public bool Caido { get; set; }
+        public int Llamadas { get; private set; }
+        public Task<IReadOnlyList<TemperaturaMediaDiaria>> ObtenerTemperaturasMediasAsync(Coordenada punto, DateOnly desde, DateOnly hasta, CancellationToken ct = default)
+        {
+            Llamadas++;
+            if (Caido) throw new ServicioExternoNoDisponibleException("caída");
+            var lista = new List<TemperaturaMediaDiaria>();
+            for (var f = desde; f <= hasta; f = f.AddDays(1))
+                lista.Add(new TemperaturaMediaDiaria(f, f.Year >= 2026 && f >= new DateOnly(2026, 6, 1) ? MediaActual : MediaAnteriores));
+            return Task.FromResult<IReadOnlyList<TemperaturaMediaDiaria>>(lista);
+        }
+    }
+
     private const int Productor = 10;
     private const int Otro = 20;
 
@@ -93,6 +114,12 @@ public class CiclosTests
         int usuario = Productor, string rol = NombresRol.Productor) =>
         new ModificarConfiguracionHandler(new LoteRepositorioFake(_db), _ciclos, _catalogo, new RegistroAuditoriaRepositorioFake(_db), _reloj, _db)
             .Handle(new ModificarConfiguracionCommand(usuario, rol, _lote.Id, cultivo, null, modalidad, mes, marco, riego), default);
+
+    private readonly HistoricoFake _historico = new();
+
+    private Task<EstimacionCosechaDto> Estimacion() =>
+        new ObtenerEstimacionCosechaHandler(new LoteRepositorioFake(_db), _ciclos, _catalogo, _historico, _reloj)
+            .Handle(new ObtenerEstimacionCosechaQuery(Productor, NombresRol.Productor, _lote.Id), default);
 
     private Task<CicloDto> Iniciar(DateOnly fecha) =>
         new IniciarCicloHandler(new LoteRepositorioFake(_db), _ciclos, _catalogo, new RegistroAuditoriaRepositorioFake(_db), _reloj, _db)
@@ -176,6 +203,80 @@ public class CiclosTests
         Assert.Equal(76_000m, ciclo.RendimientoProyectadoKg);   // 38 000 × 2
         Assert.NotNull(ciclo.Insumos.KgSemillaTotal);           // la cebolla tiene PMS y PG
         Assert.Contains(_db.Auditoria, r => r.Accion == AccionAuditoria.ConfiguracionCultivoModificada);
+    }
+
+    [Fact]
+    public async Task Modificar_la_densidad_recalcula_el_rendimiento_y_avisa_si_se_aleja_de_la_recomendada()
+    {
+        await Planificar();
+        // Tomate con 2 hileras por bordo: el doble de plantas que el marco recomendado (150 / 25 / 1)
+        var ciclo = await Modificar(1, ModalidadSiembra.Trasplante, 10, new MarcoDto(150, 25, 2, 1), TipoRiego.Goteo);
+
+        Assert.Equal(179_600m, ciclo.RendimientoProyectadoKgHa);           // 89 800 × 2
+        Assert.Equal(179_600m * 2, ciclo.RendimientoProyectadoKg);         // lote de 2 ha
+        Assert.Contains(ciclo.Advertencias, a => a.Contains("100 % por encima"));
+    }
+
+    [Fact]
+    public async Task Estimacion_sin_siembra_no_consulta_el_clima()
+    {
+        await Planificar();
+        var e = await Estimacion();
+        Assert.Equal("SinSiembra", e.Resultado);
+        Assert.Null(e.FechaEstimada);
+        Assert.Equal(0, _historico.Llamadas);
+    }
+
+    [Fact]
+    public async Task Estimacion_corrige_la_fecha_si_hizo_mas_frio_que_lo_normal()
+    {
+        await Planificar();
+        await Iniciar(new DateOnly(2026, 11, 1)); // tomate: 120 ± 7 días → 1/3/2027
+        var e = await Estimacion();
+
+        // 48 días (1/11 al 18/12) al 90 % de la normal → 4,8 → 5 días más tarde
+        Assert.Equal("Ajustada", e.Resultado);
+        Assert.Equal(new DateOnly(2027, 3, 1), e.FechaBase);
+        Assert.Equal(5, e.AjusteDias);
+        Assert.Equal(new DateOnly(2027, 3, 6), e.FechaEstimada);
+        Assert.Equal(48, e.DiasConDatos);
+        Assert.Contains("más frío", e.Mensaje);
+        Assert.Contains("18 °C frente a 20 °C", e.Mensaje);
+        Assert.Equal(2, _historico.Llamadas); // desde la siembra y los 10 años anteriores
+    }
+
+    [Fact]
+    public async Task Estimacion_sin_api_de_clima_usa_el_ciclo_vegetativo_e_informa()
+    {
+        await Planificar();
+        await Iniciar(new DateOnly(2026, 11, 1));
+        _historico.Caido = true;
+        var e = await Estimacion();
+
+        Assert.Equal("SinClima", e.Resultado);
+        Assert.Equal(new DateOnly(2027, 3, 1), e.FechaEstimada);
+        Assert.Equal(7, e.VariacionDias);
+        Assert.Contains("solo con el ciclo", e.Mensaje);
+    }
+
+    [Fact]
+    public async Task Estimacion_con_siembra_de_hoy_no_tiene_dias_para_comparar()
+    {
+        await Planificar();
+        await Iniciar(new DateOnly(2026, 12, 19));
+        var e = await Estimacion();
+        Assert.Equal("PocosDatos", e.Resultado);
+        Assert.Equal(0, _historico.Llamadas);
+    }
+
+    [Fact]
+    public void La_normal_de_cada_dia_pide_al_menos_5_anios()
+    {
+        var obs = new List<TemperaturaMediaDiaria> { new(new DateOnly(2026, 11, 1), 18m) };
+        var pocos = Enumerable.Range(1, 4).Select(k => new TemperaturaMediaDiaria(new DateOnly(2026 - k, 11, 1), 20m)).ToList();
+        Assert.Empty(ObtenerEstimacionCosechaHandler.Normales(obs, pocos));
+        var cinco = Enumerable.Range(1, 5).Select(k => new TemperaturaMediaDiaria(new DateOnly(2026 - k, 11, 1), 20m + k)).ToList();
+        Assert.Equal(23m, ObtenerEstimacionCosechaHandler.Normales(obs, cinco)[new DateOnly(2026, 11, 1)]);
     }
 
     [Fact]

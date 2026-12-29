@@ -89,6 +89,14 @@ public static class InfrastructureServiceExtensions
         }
         services.AddScoped<IServicioPronostico, PronosticoConRespaldo>();
 
+        // Temperaturas pasadas para corregir la fecha de cosecha (RF16), con caché en memoria
+        services.AddMemoryCache();
+        services.AddHttpClient<IServicioClimaHistorico, OpenMeteoHistorico>(cliente =>
+        {
+            cliente.BaseAddress = new Uri(openMeteo.UrlArchivo);
+            cliente.Timeout = TimeSpan.FromSeconds(openMeteo.TimeoutArchivoSegundos);
+        });
+
         // 4. Servicios externos (contratos de Application/Contracts/Infrastructure)
         services.AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.Seccion))

@@ -1,3 +1,4 @@
+using SAA.Domain.Services;
 using SAA.Domain.Enums;
 using SAA.Domain.Exceptions;
 using SAA.Domain.ValueObjects;
@@ -103,8 +104,7 @@ public class CicloProductivo : BaseEntity
         ExigirLote(lote);
         Configuracion.ExigirCultivo(cultivo, variedad);
 
-        var rendimientoKgHa = variedad?.RendimientoEfectivoKgHa(cultivo) ?? cultivo.RendimientoTipicoKgHa;
-        RendimientoProyectadoKg = Math.Round(rendimientoKgHa * lote.SuperficieHectareas, 0);
+        RendimientoProyectadoKg = EstimarRendimiento(lote, cultivo, variedad).KgTotal;
 
         if (FechaSiembra is { } siembra)
         {
@@ -117,6 +117,13 @@ public class CicloProductivo : BaseEntity
             FechaEstimadaCosecha = null;
             VariacionCosechaDias = null;
         }
+    }
+
+    /// <summary>RF17: rendimiento según la densidad real del marco configurado (ver EstimadorRendimiento).</summary>
+    public EstimacionRendimiento EstimarRendimiento(Lote lote, TipoCultivo cultivo, VariedadCultivo? variedad)
+    {
+        var rendimientoTipicoKgHa = variedad?.RendimientoEfectivoKgHa(cultivo) ?? cultivo.RendimientoTipicoKgHa;
+        return EstimadorRendimiento.Estimar(lote.SuperficieHectareas, Configuracion.Marco, cultivo.MarcoRecomendado(), rendimientoTipicoKgHa);
     }
 
     private void ExigirActivo()

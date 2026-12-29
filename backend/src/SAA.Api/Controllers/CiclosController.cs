@@ -8,6 +8,7 @@ using SAA.Application.Features.Ciclos.Commands.ModificarConfiguracion;
 using SAA.Application.Features.Ciclos.Commands.PlanificarCiclo;
 using SAA.Application.Features.Ciclos.Common;
 using SAA.Application.Features.Ciclos.Queries.ObtenerCicloActivo;
+using SAA.Application.Features.Ciclos.Queries.ObtenerEstimacionCosecha;
 
 namespace SAA.Api.Controllers;
 
@@ -70,4 +71,14 @@ public class CiclosController(ISender mediator) : ControllerBase
     public async Task<ActionResult<CicloDto>> Iniciar(int loteId, [FromBody] IniciarCicloRequest request, CancellationToken ct)
         => Ok(await mediator.Send(new IniciarCicloCommand(
             User.ObtenerUsuarioId(), User.ObtenerRol(), loteId, request.FechaSiembra), ct));
+
+    /// <summary>
+    /// RF16: fecha estimada de cosecha corregida por la temperatura desde la siembra. Si la API de clima no
+    /// responde, devuelve la del ciclo vegetativo con Resultado "SinClima" (no es un error). 404 sin ciclo activo.
+    /// </summary>
+    [HttpGet("estimacion-cosecha")]
+    [ProducesResponseType<EstimacionCosechaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<EstimacionCosechaDto>> EstimacionCosecha(int loteId, CancellationToken ct)
+        => Ok(await mediator.Send(new ObtenerEstimacionCosechaQuery(User.ObtenerUsuarioId(), User.ObtenerRol(), loteId), ct));
 }

@@ -7,6 +7,11 @@ public sealed class OpenMeteoOptions
     public string UrlBase { get; set; } = "https://api.open-meteo.com/";
     /// <summary>SUPUESTO: 10 segundos. Lo usa un proceso en segundo plano, no una pantalla. Ajustable.</summary>
     public int TimeoutSegundos { get; set; } = 10;
+
+    /// <summary>API histórica (RF16): temperaturas pasadas para corregir la fecha de cosecha.</summary>
+    public string UrlArchivo { get; set; } = "https://archive-api.open-meteo.com/";
+    /// <summary>SUPUESTO: 20 segundos, porque la normal pide 10 años de datos diarios. Ajustable.</summary>
+    public int TimeoutArchivoSegundos { get; set; } = 20;
 }
 
 /// <summary>

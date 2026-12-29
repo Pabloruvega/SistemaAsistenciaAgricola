@@ -9,8 +9,8 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { interpretarError } from '@/lib/api'
 import { formatoNumero } from '@/lib/calculadoraInsumos'
-import { obtenerCicloActivo, registrarSiembra } from '@/services/ciclosService'
-import { NOMBRE_ESTADO, type Ciclo } from '@/types/ciclo'
+import { obtenerCicloActivo, obtenerEstimacionCosecha, registrarSiembra } from '@/services/ciclosService'
+import { NOMBRE_ESTADO, type Ciclo, type EstimacionCosecha } from '@/types/ciclo'
 import { MESES, NOMBRE_MODALIDAD } from '@/types/cultivo'
 
 const formatoFecha = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeZone: 'UTC' })
@@ -113,7 +113,22 @@ export function TarjetaCiclo({ loteId, puedeEditarLote }: { loteId: number; pued
 function DetalleCiclo({ ciclo, loteId, onRegistrar }: { ciclo: Ciclo; loteId: number; onRegistrar: () => void }) {
   const k = ciclo.configuracion
   const i = ciclo.insumos
-  const variacion = ciclo.variacionCosechaDias ?? 0
+  const [estimacion, setEstimacion] = useState<EstimacionCosecha | null>(null)
+
+  // RF16: la fecha corregida por temperatura llega aparte (consulta el clima histórico); mientras tanto, la del ciclo
+  useEffect(() => {
+    if (!ciclo.fechaSiembra) return
+    let vigente = true
+    obtenerEstimacionCosecha(loteId)
+      .then((e) => vigente && setEstimacion(e))
+      .catch(() => {}) // si falla, queda la fecha del ciclo vegetativo
+    return () => {
+      vigente = false
+    }
+  }, [loteId, ciclo.fechaSiembra, ciclo.actualizadoEn])
+
+  const fechaCosecha = estimacion?.fechaEstimada ?? ciclo.fechaEstimadaCosecha
+  const variacion = estimacion?.variacionDias ?? ciclo.variacionCosechaDias ?? 0
 
   return (
     <div className="grid gap-4">
@@ -141,16 +156,18 @@ function DetalleCiclo({ ciclo, loteId, onRegistrar }: { ciclo: Ciclo; loteId: nu
             <dd className="capitalize">{MESES[k.mesEstimadoInicio - 1]}</dd>
           </>
         )}
-        {ciclo.fechaEstimadaCosecha && (
+        {fechaCosecha && (
           <>
             <dt className="text-muted-foreground">Cosecha estimada</dt>
             <dd>
-              {fecha(ciclo.fechaEstimadaCosecha)}
+              {fecha(fechaCosecha)}
               {variacion > 0 && (
                 <span className="block text-[13px] text-muted-foreground">
-                  entre el {fecha(sumarDias(ciclo.fechaEstimadaCosecha, -variacion))} y el{' '}
-                  {fecha(sumarDias(ciclo.fechaEstimadaCosecha, variacion))}
+                  entre el {fecha(sumarDias(fechaCosecha, -variacion))} y el {fecha(sumarDias(fechaCosecha, variacion))}
                 </span>
+              )}
+              {estimacion && estimacion.resultado !== 'SinSiembra' && (
+                <span className="mt-1 block text-[13px] text-muted-foreground">{estimacion.mensaje}</span>
               )}
             </dd>
           </>
@@ -189,7 +206,10 @@ function DetalleCiclo({ ciclo, loteId, onRegistrar }: { ciclo: Ciclo; loteId: nu
         {ciclo.rendimientoProyectadoKg !== null && (
           <>
             <dt className="text-muted-foreground">Rendimiento estimado</dt>
-            <dd className="tabular-nums">{formatoNumero(ciclo.rendimientoProyectadoKg / 1000, 1)} t</dd>
+            <dd className="tabular-nums">
+              {formatoNumero(ciclo.rendimientoProyectadoKg / 1000, 1)} t
+              <span className="text-muted-foreground"> · {formatoNumero(ciclo.rendimientoProyectadoKgHa / 1000, 1)} t/ha</span>
+            </dd>
           </>
         )}
       </dl>
@@ -206,7 +226,8 @@ function DetalleCiclo({ ciclo, loteId, onRegistrar }: { ciclo: Ciclo; loteId: nu
         </Aviso>
       ))}
       <p className="text-[13px] text-muted-foreground">
-        Las estimaciones son orientativas (rendimiento típico del cultivo y ciclo vegetativo) y no reemplazan el criterio técnico.
+        Las estimaciones son orientativas: el rendimiento parte del típico del cultivo ajustado por la densidad de plantas, y la
+        fecha, del ciclo vegetativo corregido por la temperatura. No reemplazan el criterio técnico.
       </p>
 
       {ciclo.puedeEditar && (
